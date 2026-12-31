@@ -69,3 +69,16 @@ html[data-theme='dark'] .admin-count--danger { background: color-mix(in srgb, #e
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 .admin-noshow-item:hover { border-color: color-mix(in srgb, #dc2626 50%, transparent); background: color-mix(in srgb, #dc2626 7%, transparent); }
+
+/* Specialities page: the speciality's icon in a soft tile of its colour. */
+.admin-specialty-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: var(--spec);
+  background: color-mix(in srgb, var(--spec) 12%, transparent);
+  font-size: 15px;
+}

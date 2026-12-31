@@ -6,15 +6,17 @@ import {
   summariseClinic,
   withRatings,
 } from "../lib/publicDirectory.js";
+import { bookableClinicWhere } from "../lib/subscription.js";
 
 // Slugs are lowercase words joined by dashes (see Clinic.slug).
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-// GET /api/clinics (public): active clinics that have at least one listed doctor.
+// GET /api/clinics (public): bookable clinics (approved, with a running trial or
+// subscription) that have at least one listed doctor.
 export const getPublicClinics = async (req, res) => {
   try {
     const clinics = await prisma.clinic.findMany({
-      where:   { status: "ACTIVE", doctors: { some: LISTED_DOCTOR } },
+      where:   { ...bookableClinicWhere(), doctors: { some: LISTED_DOCTOR } },
       select:  {
         ...PUBLIC_CLINIC_SELECT,
         doctors: { where: LISTED_DOCTOR, select: { id: true, specialisation: true } },
@@ -47,7 +49,7 @@ export const getPublicClinics = async (req, res) => {
   }
 };
 
-// GET /api/clinics/:slug (public): one active clinic with its listed doctors.
+// GET /api/clinics/:slug (public): one bookable clinic with its listed doctors.
 export const getPublicClinic = async (req, res) => {
   const slug = String(req.params.slug ?? "").toLowerCase();
   if (!SLUG_RE.test(slug) || slug.length > 80) {
@@ -56,7 +58,7 @@ export const getPublicClinic = async (req, res) => {
 
   try {
     const clinic = await prisma.clinic.findFirst({
-      where:  { slug, status: "ACTIVE" },
+      where:  { slug, ...bookableClinicWhere() },
       select: PUBLIC_CLINIC_SELECT,
     });
     if (!clinic) {

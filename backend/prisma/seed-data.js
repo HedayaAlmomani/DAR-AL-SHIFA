@@ -1,15 +1,20 @@
 import prisma from "../src/lib/prisma.js";
 import bcryptjs from "bcryptjs";
+import { ensureSpecialties, seedSpecialtiesIfEmpty } from "../src/lib/specialties.js";
+import { ensureClinicSubscription } from "../src/lib/subscription.js";
 
 async function main() {
   console.log("🌱 Seeding database with demo data...");
+  await seedSpecialtiesIfEmpty(prisma);
+  await ensureSpecialties(["Cardiology", "Dermatology", "General Practice"], prisma);
 
   // 1. Create/ensure clinic
   const clinic = await prisma.clinic.upsert({
     where: { slug: "default" },
     update: {},
-    create: { name: "Healthcare Plus Clinic", slug: "default", status: "ACTIVE" },
+    create: { name: "Healthcare Plus Clinic", slug: "default", status: "ACTIVE", city: "Amman" },
   });
+  await ensureClinicSubscription(prisma, clinic.id);
   console.log(`✅ Clinic: ${clinic.name}`);
 
   // 2. Create super-admin

@@ -24,7 +24,7 @@ describe("Doctor Schedule API", () => {
         email:          DOCTOR_EMAIL,
         password:       "password123",
         phone:          "0771234567",
-        specialisation: "General",
+        specialisation: "General Practice",
       });
 
     // Approve doctor directly in DB

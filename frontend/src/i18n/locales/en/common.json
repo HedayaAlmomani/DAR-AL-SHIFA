@@ -55,13 +55,18 @@
     "earnings": "Earnings",
     "adminDoctors": "Doctors",
     "adminPatients": "Patients",
+    "adminSpecialties": "Specialities",
     "auditLogs": "Audit Logs",
     "adminAppointments": "Appointments",
     "reports": "Reports",
     "soon": "Soon",
     "menu": "Menu",
     "collapse": "Collapse sidebar",
-    "expand": "Expand sidebar"
+    "expand": "Expand sidebar",
+    "adminClinics": "Clinics",
+    "adminPlans": "Plans",
+    "adminSubscription": "Subscription",
+    "registerClinic": "Register your clinic"
   },
   "layout": {
     "greeting": "Hi, {{name}}!",
@@ -144,5 +149,40 @@
     "subtitle": "The page you are looking for does not exist or has been moved."
   },
   "currency": "Rs.",
-  "doctorPrefix": "Dr."
+  "doctorPrefix": "Dr.",
+  "apiErrors": {
+    "CLINIC_READ_ONLY": "Your clinic's subscription has ended, so you can view but not change anything. A clinic admin can renew it under Subscription.",
+    "CLINIC_BLOCKED": "Your clinic's account is blocked. A clinic admin can renew the subscription under Subscription.",
+    "SEAT_LIMIT": "Your plan allows {{limit}} active doctors and {{used}} are active. Upgrade the plan or suspend a doctor first.",
+    "CLINIC_UNAVAILABLE": "This clinic isn't taking online bookings right now. Please choose another doctor."
+  },
+  "clinicAccess": {
+    "region": "Subscription notices",
+    "openSubscription": "Open Subscription",
+    "blockedTitle": "Clinic account blocked",
+    "readOnlyTitle": "Read-only: changes are paused",
+    "graceTitle": "Your subscription has ended",
+    "trialTitle_one": "Free trial: {{count}} day left",
+    "trialTitle_other": "Free trial: {{count}} days left",
+    "renewTitle": "Your subscription ends on {{date}}",
+    "pendingTitle": "Waiting for approval",
+    "admin": {
+      "TRIAL": "Your trial ends on {{date}}. Choose a plan to keep your clinic running after that.",
+      "RENEW": "Send a renewal request so your clinic keeps working without interruption.",
+      "GRACE": "It ended on {{date}}. Everything still works until {{graceDate}}; renew before then to keep your clinic listed and bookable.",
+      "PENDING": "Dar Al Shifa is reviewing your clinic. Patients can't see it yet, but you can already invite and approve doctors.",
+      "NO_SUBSCRIPTION": "Your clinic has no subscription, so its account is read-only. Choose a plan under Subscription.",
+      "TRIAL_ENDED": "Your free trial ended on {{date}}. Patients can't book your clinic and changes are paused until you choose a plan. After {{lapseDate}} the account is blocked.",
+      "EXPIRED": "Your subscription ended on {{date}}. Patients can't book your clinic and changes are paused until you renew. After {{lapseDate}} the account is blocked.",
+      "LAPSED": "Your clinic's subscription ended on {{date}}. Renew it under Subscription to unlock the account. Your data is kept.",
+      "CLINIC_SUSPENDED": "Dar Al Shifa has suspended your clinic. Please contact support."
+    },
+    "doctor": {
+      "NO_SUBSCRIPTION": "Your clinic has no subscription, so you can view but not change anything. Please contact your clinic admin.",
+      "TRIAL_ENDED": "Your clinic's free trial has ended. You can view your schedule and finish booked visits, but other changes are paused until your clinic admin chooses a plan.",
+      "EXPIRED": "Your clinic's subscription has ended. You can view your schedule and finish booked visits, but other changes are paused until your clinic admin renews it.",
+      "LAPSED": "Your clinic's subscription ended more than a month ago, so your account is blocked. Please contact your clinic admin.",
+      "CLINIC_SUSPENDED": "Your clinic has been suspended by Dar Al Shifa. Please contact your clinic admin."
+    }
+  }
 }

@@ -319,8 +319,8 @@
 
 /* ---------- Doctors list ---------- */
 .pub-filter-card { position: sticky; top: 88px; }
-.pub-filter-specs { max-height: 340px; overflow-y: auto; padding-inline-end: 4px; }
-.pub-filter-specs .ant-radio-wrapper { padding: 5px 0; margin-inline-end: 0; width: 100%; }
+.pub-filter-field { display: flex; flex-direction: column; gap: 8px; }
+.pub-filter-field__label { font-weight: 600; font-size: 14px; color: var(--app-text); }
 .pub-results-count { font-weight: 500; color: var(--app-text); }
 .pub-results-count b, .pub-results-count strong { color: var(--app-primary); font-size: 16px; }
 .pub-doctors-search { max-width: 640px; margin: 22px auto 0; }
@@ -476,3 +476,4 @@
   .pub-clinic-card { transition: none; }
   .pub-clinic-card:hover { transform: none; }
 }
+.pub-doc-card__city { color: var(--app-text-secondary); opacity: 0.85; }

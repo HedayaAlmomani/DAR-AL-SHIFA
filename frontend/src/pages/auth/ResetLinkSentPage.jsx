@@ -1,8 +1,9 @@
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Alert, Button, Flex, Typography, theme } from 'antd';
+import { Alert, Flex, Typography, theme } from 'antd';
 import { ClockCircleOutlined, InboxOutlined, MailOutlined } from '@ant-design/icons';
 import { Trans, useTranslation } from 'react-i18next';
 import AuthShell from '../../components/layouts/AuthShell';
+import AuthSubmitButton from '../../components/auth/AuthSubmitButton';
 import RouterLink from '../../components/auth/RouterLink';
 
 export default function ResetLinkSentPage() {
@@ -45,9 +46,9 @@ export default function ResetLinkSentPage() {
         ))}
       </Flex>
 
-      <Button type="primary" size="large" block onClick={() => navigate('/login')}>
+      <AuthSubmitButton onClick={() => navigate('/login')}>
         {t('auth.sent.backToLogin')}
-      </Button>
+      </AuthSubmitButton>
       <Typography.Paragraph type="secondary" style={{ textAlign: 'center', margin: '16px 0 0' }}>
         {t('auth.sent.resendPrompt')} <RouterLink to="/forgot-password">{t('auth.sent.resend')}</RouterLink>
       </Typography.Paragraph>

@@ -3,6 +3,7 @@ import {
   CheckOutlined,
   CloseOutlined,
   DeleteOutlined,
+  EditOutlined,
   EyeOutlined,
   PlayCircleOutlined,
   StopOutlined,
@@ -10,6 +11,7 @@ import {
 
 const ACTION_ICONS = {
   view: <EyeOutlined />,
+  edit: <EditOutlined />,
   approve: <CheckOutlined />,
   reject: <CloseOutlined />,
   suspend: <StopOutlined />,
@@ -21,6 +23,7 @@ const ACTION_ICONS = {
 
 const ACTION_COLORS = {
   view: 'primary',
+  edit: 'primary',
   approve: 'green',
   reject: 'danger',
   suspend: 'orange',

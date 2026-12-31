@@ -16,6 +16,12 @@ import {
   toggleDoctorStatus,
   deleteDoctor,
 } from "../controllers/admin.controller.js";
+import {
+  getAdminSpecialties,
+  createSpecialty,
+  updateSpecialty,
+  deleteSpecialty,
+} from "../controllers/specialty.controller.js";
 import { authenticate, authorizeAdmin, authorizeSuperAdmin } from "../middlewares/auth.middleware.js";
 import validate from "../middlewares/validate.middleware.js";
 import { authLimiter } from "../middlewares/rateLimit.middleware.js";
@@ -371,5 +377,102 @@ router.patch("/doctors/:id/suspend", authenticate, authorizeAdmin, toggleDoctorS
  *         description: Doctor not found
  */
 router.delete("/doctors/:id", authenticate, authorizeAdmin, deleteDoctor);
+
+/**
+ * @swagger
+ * /api/admin/specialties:
+ *   get:
+ *     summary: List specialities with how many doctor accounts use each (a clinic admin counts only their clinic)
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Specialities sorted by English name, each with doctorCount
+ *   post:
+ *     summary: Add a speciality (super-admin only)
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name]
+ *             properties:
+ *               name:   { type: string, example: Endocrinology, description: "English name, 2-60 characters, unique ignoring case" }
+ *               nameAr: { type: string, nullable: true, example: الغدد الصماء }
+ *     responses:
+ *       201:
+ *         description: Speciality added
+ *       400:
+ *         description: Invalid name
+ *       403:
+ *         description: Forbidden - super-admin required
+ *       409:
+ *         description: A speciality with this name already exists
+ */
+router.get("/specialties", authenticate, authorizeAdmin, getAdminSpecialties);
+router.post("/specialties", authenticate, authorizeSuperAdmin, createSpecialty);
+
+/**
+ * @swagger
+ * /api/admin/specialties/{id}:
+ *   patch:
+ *     summary: Rename a speciality or change its Arabic name (super-admin only). A new name also applies to its doctors.
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               name:   { type: string }
+ *               nameAr: { type: string, nullable: true }
+ *     responses:
+ *       200:
+ *         description: Speciality updated; doctorsUpdated says how many doctors got the new name
+ *       400:
+ *         description: Invalid name or nothing to update
+ *       403:
+ *         description: Forbidden - super-admin required
+ *       404:
+ *         description: Speciality not found
+ *       409:
+ *         description: Another speciality already has this name
+ *   delete:
+ *     summary: Delete a speciality no doctor uses (super-admin only)
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Speciality deleted
+ *       403:
+ *         description: Forbidden - super-admin required
+ *       404:
+ *         description: Speciality not found
+ *       409:
+ *         description: Still used by doctors (doctorCount says how many)
+ */
+router.patch("/specialties/:id", authenticate, authorizeSuperAdmin, updateSpecialty);
+router.delete("/specialties/:id", authenticate, authorizeSuperAdmin, deleteSpecialty);
 
 export default router;

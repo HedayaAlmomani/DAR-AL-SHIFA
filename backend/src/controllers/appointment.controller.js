@@ -2,6 +2,13 @@ import prisma from "../lib/prisma.js";
 import { NO_SHOW_STATUS, paymentMethod } from "../lib/noShows.js";
 import { dayOfWeekUTC, validSlotsForDay, isSlotBlocked, blockedSlotLabels } from "../lib/slots.js";
 import { notify } from "../lib/notify.js";
+import { bookableClinicWhere } from "../lib/subscription.js";
+
+// Is the doctor's clinic taking bookings right now (approved, trial or
+// subscription running)? Same rule as the public lists.
+const clinicTakesBookings = async (clinicId) =>
+  (await prisma.clinic.count({ where: { id: clinicId, ...bookableClinicWhere() } })) > 0;
+const CLINIC_CLOSED = { success: false, code: "CLINIC_UNAVAILABLE", message: "This clinic is not taking online bookings right now" };
 
 const fmtDate = (d) => new Date(d).toISOString().slice(0, 10);
 
@@ -69,6 +76,10 @@ export const createAppointment = async (req, res) => {
 
     if (doctor.status !== "APPROVED" || doctor.profileStatus !== "APPROVED") {
       return res.status(400).json({ success: false, message: "Doctor is not available" });
+    }
+
+    if (!(await clinicTakesBookings(doctor.clinicId))) {
+      return res.status(400).json(CLINIC_CLOSED);
     }
 
     const slotError = await validateSlot(docId, doctor, date, time);
@@ -318,6 +329,11 @@ export const rescheduleAppointment = async (req, res) => {
     }
 
     // Validate the new slot against the doctor's real availability / blocks.
+    // Moving a visit to a new time counts as a booking; cancelling stays possible.
+    if (!(await clinicTakesBookings(appointment.clinicId))) {
+      return res.status(400).json(CLINIC_CLOSED);
+    }
+
     const doctor = await prisma.doctor.findUnique({
       where: { id: appointment.doctorId },
       select: { appointmentDuration: true },

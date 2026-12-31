@@ -10,6 +10,8 @@ import "dotenv/config";
 import { writeFileSync } from "node:fs";
 import bcrypt from "bcryptjs";
 import prisma from "../src/lib/prisma.js";
+import { normaliseCity } from "../src/lib/jordanCities.js";
+import { ensureSpecialties, seedSpecialtiesIfEmpty } from "../src/lib/specialties.js";
 import { dayOfWeekUTC, generateSlots, slotToMinutes } from "../src/lib/slots.js";
 import { CLINIC_PAYMENT } from "../src/lib/noShows.js";
 import {
@@ -69,9 +71,18 @@ function slotsOn(doctor, ymd) {
 // ---------- seed ----------
 async function seed() {
   assertDevDatabase();
+  for (const c of DEMO_CLINICS) {
+    if (normaliseCity(c.profile?.city) !== c.profile?.city) {
+      throw new Error(`Demo clinic ${c.slug} needs a city from src/lib/jordanCities.js (got "${c.profile?.city}")`);
+    }
+  }
 
   const doctorDefs = new Map();   // key -> { def, clinic }
   for (const clinic of DEMO_CLINICS) for (const d of clinic.doctors) doctorDefs.set(d.key, { def: d, clinic });
+
+  // Demo doctors need their specialities in the list (an admin may have removed one).
+  await seedSpecialtiesIfEmpty(prisma);
+  await ensureSpecialties([...doctorDefs.values()].map(({ def }) => def.specialisation), prisma);
   const patientDefs = new Map(DEMO_PATIENTS.map((p) => [p.key, p]));
 
   // Password hashes are computed up front; bcrypt is too slow to run inside the transaction.
@@ -114,6 +125,54 @@ async function seed() {
     for (const [i, c] of DEMO_CLINICS.entries()) {
       const data = { clinicId: clinicIdBySlug.get(c.slug), isSuperAdmin: false, firstName: c.admin.firstName, lastName: c.admin.lastName, password: adminHashes[i] };
       await tx.admin.upsert({ where: { email: adminEmail(c) }, update: data, create: { email: adminEmail(c), ...data } });
+    }
+
+    // 3b. Subscriptions: reset each demo clinic's plan, dates and history
+    const plans = new Map((await tx.plan.findMany()).map((p) => [p.code, p]));
+    const daysFromNow = (n) => new Date(Date.now() + n * 24 * 60 * 60 * 1000);
+    for (const c of DEMO_CLINICS) {
+      const def = c.subscription;
+      const plan = plans.get(def.plan);
+      if (!plan) throw new Error(`Plan '${def.plan}' not found. Run the database migrations first.`);
+      const clinicId = clinicIdBySlug.get(c.slug);
+      await tx.subscription.deleteMany({ where: { clinicId } }); // history goes with it
+      const trial = def.status === "TRIALING";
+      const requested = def.request ? plans.get(def.request.plan) : null;
+      const sub = await tx.subscription.create({
+        data: {
+          clinicId,
+          planId:             plan.id,
+          status:             def.status,
+          billingCycle:       def.billingCycle,
+          doctorLimit:        def.doctorLimit ?? null,
+          trialEndsAt:        trial ? daysFromNow(def.trialEndsInDays) : daysFromNow(-def.startedDaysAgo + 14),
+          currentPeriodStart: trial ? null : daysFromNow(-def.periodStartDaysAgo),
+          currentPeriodEnd:   trial ? null : daysFromNow(def.periodEndsInDays),
+          requestedPlanId:    requested?.id ?? null,
+          requestedCycle:     def.request?.billingCycle ?? null,
+          requestedAt:        def.request ? daysFromNow(-def.request.daysAgo) : null,
+          requestNote:        def.request?.note ?? null,
+          createdAt:          daysFromNow(-def.startedDaysAgo),
+        },
+      });
+      const event = (type, daysAgo, details, extra = {}) => tx.subscriptionEvent.create({
+        data: { subscriptionId: sub.id, clinicId, type, actorType: "ADMIN", actorName: adminEmail(c), details, createdAt: daysFromNow(-daysAgo), ...extra },
+      });
+      await event("TRIAL_STARTED", def.startedDaysAgo, `14-day free trial started on the ${plan.name} plan`);
+      if (!trial) {
+        const p = def.payment;
+        await tx.subscriptionEvent.create({
+          data: {
+            subscriptionId: sub.id, clinicId, type: "ACTIVATED", actorType: "ADMIN", actorName: "admin@dams.com",
+            details: `${plan.name} plan activated, billed ${def.billingCycle.toLowerCase()} — paid ${p.amount} JOD (ref ${p.ref})`,
+            amountFils: p.amount * 1000, paymentMethod: p.method, paymentRef: p.ref, createdAt: daysFromNow(-def.periodStartDaysAgo),
+          },
+        });
+      }
+      if (def.request) {
+        await event("REQUESTED", def.request.daysAgo,
+          `Requested the ${requested.name} plan, billed ${def.request.billingCycle.toLowerCase()} — "${def.request.note}"`);
+      }
     }
 
     // 4. Doctors, approved and with a weekly schedule
@@ -229,6 +288,19 @@ function writeAccountsDoc() {
     rows(["Clinic", "City", "Page"]),
     rows(["---", "---", "---"]),
     ...DEMO_CLINICS.map((c) => rows([c.name, c.profile?.city ?? "", `http://localhost:5173/clinics/${c.slug}`])),
+    "",
+    "## Subscriptions (relative to the day the seed ran)",
+    "",
+    rows(["Clinic", "Plan", "State"]),
+    rows(["---", "---", "---"]),
+    ...DEMO_CLINICS.map((c) => {
+      const s = c.subscription;
+      const plan = s.plan.charAt(0).toUpperCase() + s.plan.slice(1);
+      const state = s.status === "TRIALING"
+        ? `Free trial, ends in ${s.trialEndsInDays} days; asked to pay ${s.request?.billingCycle.toLowerCase() ?? ""}`.trim()
+        : `Paid ${s.billingCycle.toLowerCase()}, renews in ${s.periodEndsInDays} days${s.doctorLimit ? `; custom limit of ${s.doctorLimit} doctors` : ""}`;
+      return rows([c.name, plan, state]);
+    }),
     "",
     "## Clinic admins (each sees only their own clinic)",
     "",

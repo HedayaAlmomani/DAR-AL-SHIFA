@@ -26,6 +26,7 @@ model Patient {
   payments         Payment[]
   reviews          Review[]
 }
+
 // A clinic is the tenant: each clinic owns its doctors, staff admins, and all
 // clinical/financial records. Patients are global accounts (see Patient) whose
 // per-clinic records are isolated via clinicId on Appointment/Payment/Review.
@@ -33,13 +34,14 @@ model Clinic {
   id            Int            @id @default(autoincrement())
   name          String
   slug          String         @unique
-  status        String         @default("ACTIVE") // ACTIVE | SUSPENDED
+  status        String         @default("ACTIVE") // PENDING (new, awaiting platform approval) | ACTIVE | SUSPENDED
+  // One of the Jordanian cities in src/lib/jordanCities.js (English name;
+  // the app translates it).
+  city          String
   // Public profile (optional). *Ar = Arabic text; the UI falls back to English.
   nameAr        String?
   description   String?
   descriptionAr String?
-  city          String?
-  cityAr        String?
   address       String?
   addressAr     String?
   phone         String?
@@ -53,6 +55,76 @@ model Clinic {
   reviews       Review[]
   notifications Notification[]
   auditLogs     AuditLog[]
+  subscription  Subscription?
+
+  @@index([city])
+}
+
+// ── SaaS subscriptions ──────────────────────────────────────────────────────
+// A clinic (tenant) has exactly one subscription: its plan, doctor limit and
+// validity. Access is worked out from the dates on every request
+// (src/lib/subscription.js), so expiry needs no scheduled job.
+
+model Plan {
+  id               Int            @id @default(autoincrement())
+  code             String         @unique // starter | professional | enterprise | …
+  name             String
+  nameAr           String?
+  description      String?
+  descriptionAr    String?
+  maxDoctors       Int? // null = custom limit, agreed per clinic (Subscription.doctorLimit)
+  monthlyPriceFils Int? // JOD in fils (1 JOD = 1000 fils); null = price on request
+  yearlyPriceFils  Int?
+  isActive         Boolean        @default(true) // offered to new clinics
+  sortOrder        Int            @default(0)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @default(now()) @updatedAt
+  subscriptions    Subscription[] @relation("CurrentPlan")
+  requests         Subscription[] @relation("RequestedPlan")
+}
+
+model Subscription {
+  id                 Int                 @id @default(autoincrement())
+  clinicId           Int                 @unique
+  clinic             Clinic              @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  planId             Int
+  plan               Plan                @relation("CurrentPlan", fields: [planId], references: [id], onDelete: Restrict)
+  status             String // TRIALING | ACTIVE
+  billingCycle       String              @default("MONTHLY") // MONTHLY | YEARLY
+  doctorLimit        Int? // overrides the plan's limit (custom Enterprise limits); null = plan limit
+  trialEndsAt        DateTime?
+  currentPeriodStart DateTime?
+  currentPeriodEnd   DateTime? // null while ACTIVE = no end date (complimentary)
+  requestedPlanId    Int? // the clinic asked to activate / renew / change to this plan
+  requestedPlan      Plan?               @relation("RequestedPlan", fields: [requestedPlanId], references: [id], onDelete: SetNull)
+  requestedCycle     String?
+  requestedAt        DateTime?
+  requestNote        String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @default(now()) @updatedAt
+  events             SubscriptionEvent[]
+
+  @@index([status])
+}
+
+// History of every change to a subscription, including manual payments.
+model SubscriptionEvent {
+  id             Int          @id @default(autoincrement())
+  subscriptionId Int
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  clinicId       Int
+  type           String // TRIAL_STARTED | PLAN_CHANGED | REQUESTED | REQUEST_WITHDRAWN | ACTIVATED | RENEWED | UPDATED | CLINIC_APPROVED | CLINIC_SUSPENDED | CLINIC_REACTIVATED
+  actorType      String // ADMIN | SYSTEM
+  actorId        Int?
+  actorName      String?
+  details        String?
+  amountFils     Int?
+  paymentMethod  String? // BANK_TRANSFER | CLIQ | CASH | CARD | OTHER
+  paymentRef     String?
+  createdAt      DateTime     @default(now())
+
+  @@index([subscriptionId, createdAt])
+  @@index([clinicId])
 }
 
 model Doctor {
@@ -64,7 +136,10 @@ model Doctor {
   email               String         @unique
   password            String
   phone               String
+  // The speciality's English name. Linked to Specialty.name: renaming a speciality
+  // updates its doctors, and one still in use cannot be deleted.
   specialisation      String
+  specialty           Specialty      @relation(fields: [specialisation], references: [name], onUpdate: Cascade, onDelete: Restrict)
   status              Status         @default(PENDING)
   profileStatus       ProfileStatus  @default(NOT_SUBMITTED)
   profilePhoto        String?
@@ -81,10 +156,23 @@ model Doctor {
   updatedAt           DateTime       @default(now()) @updatedAt
   availability        Availability[]
   appointments        Appointment[]
-  blockedSlots  BlockedSlot[]
+  blockedSlots        BlockedSlot[]
   reviews             Review[]
 
   @@index([clinicId])
+  @@index([specialisation])
+}
+
+// Medical specialities doctors choose from, shared by every clinic. Platform
+// admins add, rename and delete them; `name` (English) is what doctors store
+// and what ?specialisation= filters on, `nameAr` is shown in Arabic.
+model Specialty {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  nameAr    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  doctors   Doctor[]
 }
 
 model Availability {
@@ -110,7 +198,7 @@ model Appointment {
   date            DateTime
   time            String
   reason          String?
-  notes           String?           // ← add this line
+  notes           String? // ← add this line
   status          AppointmentStatus @default(PENDING)
   rejectionReason String?
   reminderSent    Boolean           @default(false)
@@ -118,7 +206,7 @@ model Appointment {
   updatedAt       DateTime          @default(now()) @updatedAt
   patient         Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
   doctor          Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
-  payment  Payment?
+  payment         Payment?
 
   @@index([clinicId])
 }
@@ -138,6 +226,7 @@ model Admin {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @default(now()) @updatedAt
 }
+
 model BlockedSlot {
   id        Int      @id @default(autoincrement())
   doctorId  Int
@@ -152,26 +241,28 @@ model BlockedSlot {
   @@unique([doctorId, date, startTime])
   @@index([doctorId, date])
 }
+
 model Payment {
-  id            Int      @id @default(autoincrement())
+  id            Int         @id @default(autoincrement())
   clinicId      Int
-  clinic        Clinic   @relation(fields: [clinicId], references: [id])
-  appointmentId Int      @unique
+  clinic        Clinic      @relation(fields: [clinicId], references: [id])
+  appointmentId Int         @unique
   patientId     Int
   amount        Float
-  serviceFee    Float    @default(0)
-  total         Float    @default(0)
+  serviceFee    Float       @default(0)
+  total         Float       @default(0)
   cardName      String
   cardLast4     String
-  status        String   @default("SUCCESS")
+  status        String      @default("SUCCESS")
   refundedAt    DateTime?
-  paidAt        DateTime @default(now())
-  createdAt     DateTime @default(now())
+  paidAt        DateTime    @default(now())
+  createdAt     DateTime    @default(now())
   appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
   patient       Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
 
   @@index([clinicId])
 }
+
 // Immutable audit trail for sensitive actions across every actor type
 // (admin, patient, doctor, system). Who did what, to what, and when.
 model AuditLog {
@@ -179,13 +270,13 @@ model AuditLog {
   // Null for platform-level (super-admin / SYSTEM) actions not tied to a clinic.
   clinicId   Int?
   clinic     Clinic?  @relation(fields: [clinicId], references: [id])
-  actorType  String   // ADMIN | PATIENT | DOCTOR | SYSTEM
+  actorType  String // ADMIN | PATIENT | DOCTOR | SYSTEM
   actorId    Int?
   actorName  String?
-  action     String   // machine code, e.g. DOCTOR_APPROVED, PAYMENT_REFUNDED
-  targetType String?  // Doctor | Patient | Payment | Appointment ...
+  action     String // machine code, e.g. DOCTOR_APPROVED, PAYMENT_REFUNDED
+  targetType String? // Doctor | Patient | Payment | Appointment ...
   targetId   Int?
-  details    String?  // human-readable summary
+  details    String? // human-readable summary
   createdAt  DateTime @default(now())
 
   @@index([actorType, actorId])
@@ -200,9 +291,9 @@ model Notification {
   // The clinic the notified event belongs to. Null only for rare global notices.
   clinicId  Int?
   clinic    Clinic?  @relation(fields: [clinicId], references: [id])
-  userType  String   // PATIENT | DOCTOR | ADMIN
+  userType  String // PATIENT | DOCTOR | ADMIN
   userId    Int
-  type      String   // APPOINTMENT_CONFIRMED | APPOINTMENT_CANCELLED | ...
+  type      String // APPOINTMENT_CONFIRMED | APPOINTMENT_CANCELLED | ...
   title     String
   message   String
   link      String?
@@ -233,6 +324,7 @@ model Review {
   @@index([doctorId])
   @@index([clinicId])
 }
+
 enum Status {
   PENDING
   APPROVED

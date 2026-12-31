@@ -1,10 +1,11 @@
 import {
-  AuditOutlined, BarChartOutlined, CalendarOutlined, ClockCircleOutlined, CreditCardOutlined,
-  DashboardOutlined, DollarOutlined, FieldTimeOutlined, HistoryOutlined, MedicineBoxOutlined,
-  ScheduleOutlined, SearchOutlined, SettingOutlined, TeamOutlined, UserOutlined, WalletOutlined,
+  AppstoreOutlined, AuditOutlined, BankOutlined, BarChartOutlined, CalendarOutlined, ClockCircleOutlined, CreditCardOutlined,
+  CrownOutlined, DashboardOutlined, DollarOutlined, FieldTimeOutlined, HistoryOutlined, MedicineBoxOutlined,
+  ScheduleOutlined, SearchOutlined, SettingOutlined, TagsOutlined, TeamOutlined, UserOutlined, WalletOutlined,
 } from '@ant-design/icons';
 
 // Sidebar entries per role. Every path is a real route in routes/AppRoutes.jsx.
+// `audience` limits an admin entry to platform admins or to clinic admins.
 export const ROLE_MENUS = {
   patient: [
     { path: '/patient/dashboard', icon: <DashboardOutlined />, label: 'common.nav.dashboard' },
@@ -29,6 +30,10 @@ export const ROLE_MENUS = {
     { path: '/admin/dashboard', icon: <DashboardOutlined />, label: 'common.nav.dashboard' },
     { path: '/admin/doctors', icon: <MedicineBoxOutlined />, label: 'common.nav.adminDoctors' },
     { path: '/admin/patients', icon: <TeamOutlined />, label: 'common.nav.adminPatients' },
+    { path: '/admin/specialties', icon: <TagsOutlined />, label: 'common.nav.adminSpecialties' },
+    { path: '/admin/clinics', icon: <BankOutlined />, label: 'common.nav.adminClinics', audience: 'platform' },
+    { path: '/admin/plans', icon: <AppstoreOutlined />, label: 'common.nav.adminPlans', audience: 'platform' },
+    { path: '/admin/subscription', icon: <CrownOutlined />, label: 'common.nav.adminSubscription', audience: 'clinic' },
     { path: '/admin/audit-logs', icon: <AuditOutlined />, label: 'common.nav.auditLogs' },
     { path: '/settings', icon: <SettingOutlined />, label: 'common.nav.settings' },
     // Shown disabled with a "Soon" badge, as in the original admin sidebar.

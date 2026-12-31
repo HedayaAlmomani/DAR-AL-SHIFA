@@ -1,16 +1,17 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useMutation } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Alert, Button, Checkbox, Col, Flex, Form, Input, Row, Select, Steps, Typography } from 'antd';
 import {
+  BankOutlined,
   LockOutlined,
   MailOutlined,
   MedicineBoxOutlined,
-  SolutionOutlined,
   UserOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import AuthShell from '../../components/layouts/AuthShell';
+import AuthSubmitButton from '../../components/auth/AuthSubmitButton';
 import RouterLink from '../../components/auth/RouterLink';
 import PhoneField from '../../components/auth/PhoneField';
 import PasswordStrength from '../../components/auth/PasswordStrength';
@@ -20,8 +21,13 @@ import { DEFAULT_PHONE_COUNTRY, phoneValidator, toInternationalPhone } from '../
 import { authApi } from '../../services/auth';
 import { getErrorMessage } from '../../services/api';
 import { fullName } from '../../utils/format';
+import { useSpecialties } from '../../hooks/useSpecialties';
+import { clinicKeys, clinicsApi } from '../../services/clinics';
+import { subscriptionsApi } from '../../services/subscriptions';
+import { cityLabel } from '../../components/public/cities';
+import { useLanguage } from '../../hooks/useLanguage';
 
-const FIELDS = ['firstName', 'lastName', 'email', 'password', 'phone', 'specialisation'];
+const FIELDS = ['firstName', 'lastName', 'email', 'password', 'phone', 'specialisation', 'clinicSlug'];
 
 // Confirmation shown after a successful doctor registration (account status PENDING).
 function ApplicationSubmitted({ doctor }) {
@@ -56,14 +62,9 @@ function ApplicationSubmitted({ doctor }) {
         {t('auth.doctorRegister.pendingNote')}
       </Typography.Paragraph>
       <Flex vertical gap={10}>
-        <Button
-          type="primary"
-          size="large"
-          block
-          onClick={() => navigate('/login', { state: { role: 'doctor', email: doctor.email } })}
-        >
+        <AuthSubmitButton onClick={() => navigate('/login', { state: { role: 'doctor', email: doctor.email } })}>
           {t('auth.doctorRegister.goToLogin')}
-        </Button>
+        </AuthSubmitButton>
         <Button size="large" block onClick={() => navigate('/')}>
           {t('common.actions.goHome')}
         </Button>
@@ -78,15 +79,31 @@ export default function DoctorRegistrationPage() {
   const password = Form.useWatch('password', form);
   const [submitted, setSubmitted] = useState(null);
 
-  const specialisations = [
-    { value: 'Cardiology', label: t('auth.doctorRegister.specialties.cardiology') },
-    { value: 'Dermatology', label: t('auth.doctorRegister.specialties.dermatology') },
-    { value: 'Neurology', label: t('auth.doctorRegister.specialties.neurology') },
-    { value: 'Pediatrics', label: t('auth.doctorRegister.specialties.pediatrics') },
-    { value: 'General Practice', label: t('auth.doctorRegister.specialties.generalPractice') },
-    { value: 'Orthopedics', label: t('auth.doctorRegister.specialties.orthopedics') },
-    { value: 'Psychiatry', label: t('auth.doctorRegister.specialties.psychiatry') },
-  ];
+  // The specialities admins have added (Admin → Specialities).
+  const specialties = useSpecialties();
+  const { language } = useLanguage();
+  const clinicName = (c) => (language === 'ar' && c.nameAr) || c.name;
+
+  // A clinic's join link (?clinic=<slug>) names the clinic the doctor applies to;
+  // without one the doctor may pick a listed clinic.
+  const [params] = useSearchParams();
+  const joinSlug = (params.get('clinic') || '').trim().toLowerCase();
+  const joinQuery = useQuery({
+    queryKey: ['clinics', 'join', joinSlug],
+    queryFn: () => subscriptionsApi.joinableClinic(joinSlug),
+    enabled: !!joinSlug,
+    retry: false,
+  });
+  const joinClinic = joinQuery.data?.clinic ?? null;
+  const clinicsQuery = useQuery({ queryKey: clinicKeys.list(), queryFn: clinicsApi.list, enabled: !joinSlug });
+  const clinicOptions = useMemo(
+    () =>
+      (clinicsQuery.data?.clinics ?? []).map((c) => ({
+        value: c.slug,
+        label: `${(language === 'ar' && c.nameAr) || c.name} · ${cityLabel(t, c.city)}`,
+      })),
+    [clinicsQuery.data, language, t]
+  );
 
   const register = useMutation({
     mutationFn: ({ body }) => authApi.registerDoctor(body),
@@ -102,7 +119,7 @@ export default function DoctorRegistrationPage() {
 
   if (submitted) return <ApplicationSubmitted doctor={submitted} />;
 
-  const onFinish = ({ firstName, lastName, phone, email, password: pwd, specialisation, remember }) => {
+  const onFinish = ({ firstName, lastName, phone, email, password: pwd, specialisation, clinicSlug, remember }) => {
     const body = {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
@@ -111,28 +128,19 @@ export default function DoctorRegistrationPage() {
       password: pwd,
       specialisation,
     };
+    const slug = joinClinic?.slug ?? clinicSlug;
+    if (slug) body.clinicSlug = slug;
     register.mutate({ body, remember });
   };
 
   return (
     <AuthShell
       width={540}
-      icon={<SolutionOutlined />}
       title={t('auth.doctorRegister.title')}
-      subtitle={
-        <>
-          {t('auth.doctorRegister.haveAccount')} <RouterLink to="/login" state={{ role: 'doctor' }}>{t('auth.doctorRegister.login')}</RouterLink>
-        </>
-      }
-      footer={
-        <Typography.Text type="secondary">
-          {t('auth.doctorRegister.patientPrompt')} <RouterLink to="/register">{t('auth.doctorRegister.patientLink')}</RouterLink>
-        </Typography.Text>
-      }
+      subtitle={t('auth.doctorRegister.subtitle')}
+      prompt={<>{t('auth.doctorRegister.haveAccount')} <RouterLink to="/login" state={{ role: 'doctor' }}>{t('auth.doctorRegister.login')}</RouterLink></>}
+      more={<>{t('auth.doctorRegister.patientPrompt')} <RouterLink to="/register">{t('auth.doctorRegister.patientLink')}</RouterLink></>}
     >
-      <Typography.Paragraph type="secondary" style={{ fontSize: 13, marginTop: -4 }}>
-        {t('auth.doctorRegister.subtitle')}
-      </Typography.Paragraph>
 
       <Form
         form={form}
@@ -200,22 +208,55 @@ export default function DoctorRegistrationPage() {
           <Select
             size="large"
             placeholder={t('auth.fields.specialisationPlaceholder')}
-            options={specialisations}
+            options={specialties.options}
+            loading={specialties.isLoading}
+            showSearch={{ optionFilterProp: 'label' }}
+            notFoundContent={specialties.isError ? t('auth.doctorRegister.specialtiesFailed') : undefined}
             prefix={<MedicineBoxOutlined />}
           />
         </Form.Item>
+
+        {joinSlug ? (
+          joinClinic ? (
+            <Alert
+              type="info"
+              showIcon
+              icon={<BankOutlined />}
+              style={{ marginBottom: 16 }}
+              title={t('auth.doctorRegister.joining', { clinic: clinicName(joinClinic), city: cityLabel(t, joinClinic.city) })}
+            />
+          ) : joinQuery.isError ? (
+            <Alert type="warning" showIcon style={{ marginBottom: 16 }} title={t('auth.doctorRegister.joinInvalid')} />
+          ) : null
+        ) : (
+          <Form.Item
+            label={t('auth.doctorRegister.clinic')}
+            name="clinicSlug"
+            extra={t('auth.doctorRegister.clinicHint')}
+          >
+            <Select
+              size="large"
+              allowClear
+              placeholder={t('auth.doctorRegister.clinicPlaceholder')}
+              options={clinicOptions}
+              loading={clinicsQuery.isLoading}
+              showSearch={{ optionFilterProp: 'label' }}
+              prefix={<BankOutlined />}
+            />
+          </Form.Item>
+        )}
 
         <Form.Item name="remember" valuePropName="checked" style={{ marginBottom: 16 }}>
           <Checkbox>{t('auth.fields.rememberMe')}</Checkbox>
         </Form.Item>
 
         {register.isError && (
-          <Alert type="error" showIcon title={getErrorMessage(register.error, t('auth.doctorRegister.failed'))} style={{ marginBottom: 16 }} />
+          <Alert type="error" showIcon title={getErrorMessage(register.error, t('auth.doctorRegister.failed'))} className="login-card__error" />
         )}
 
-        <Button type="primary" htmlType="submit" size="large" block loading={register.isPending}>
+        <AuthSubmitButton htmlType="submit" loading={register.isPending}>
           {t('auth.doctorRegister.submit')}
-        </Button>
+        </AuthSubmitButton>
       </Form>
     </AuthShell>
   );

@@ -333,23 +333,6 @@
     "emptyAll": "لا توجد مواعيد مدفوعة بعد.",
     "emptyFiltered": "لا توجد أرباح ضمن نطاق التاريخ هذا."
   },
-  "specialisations": {
-    "generalSurgery": "الجراحة العامة",
-    "cardiology": "أمراض القلب",
-    "dermatology": "الأمراض الجلدية",
-    "neurology": "طب الأعصاب",
-    "orthopedics": "جراحة العظام",
-    "pediatrics": "طب الأطفال",
-    "psychiatry": "الطب النفسي",
-    "ophthalmology": "طب العيون",
-    "ent": "الأنف والأذن والحنجرة",
-    "gynecology": "أمراض النساء",
-    "urology": "المسالك البولية",
-    "oncology": "الأورام",
-    "radiology": "الأشعة",
-    "anesthesiology": "التخدير",
-    "generalPractice": "الطب العام"
-  },
   "payment": {
     "CASH": "نقدًا في العيادة",
     "CARD": "بطاقة في العيادة",

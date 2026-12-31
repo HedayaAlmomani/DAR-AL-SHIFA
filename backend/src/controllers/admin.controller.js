@@ -1,11 +1,12 @@
 import prisma from "../lib/prisma.js";
 import bcryptjs from "bcryptjs";
-import jwt from "jsonwebtoken";
 import { recordAudit } from "../lib/audit.js";
 import { notify } from "../lib/notify.js";
 import { anonymizePatient, anonymizeDoctor } from "../lib/retention.js";
 import { tenantWhere, isSuperAdmin, canAccessClinic, callerClinicId } from "../lib/tenant.js";
 import { NO_SHOW_STATUS, REPEAT_NO_SHOW_THRESHOLD, getNoShowStats, noShowFields } from "../lib/noShows.js";
+import { checkSeatAvailable } from "../lib/subscription.js";
+import { issueAdminSession } from "../lib/adminSession.js";
 
 const adminActor = (req) => ({
   actorType: "ADMIN",
@@ -33,32 +34,7 @@ export const adminLogin = async (req, res) => {
       return res.status(401).json({ success: false, message: "Invalid credentials" });
     }
 
-    const token = jwt.sign(
-      {
-        id:    admin.id,
-        email: admin.email,
-        role:  "admin",
-        tv:    admin.tokenVersion,
-        clinicId:     admin.clinicId ?? null,
-        isSuperAdmin: admin.isSuperAdmin === true,
-      },
-      jwtSecret,
-      { expiresIn: "7d" }
-    );
-
-    res.status(200).json({
-      success: true,
-      token,
-      admin: {
-        id:           admin.id,
-        email:        admin.email,
-        firstName:    admin.firstName,
-        lastName:     admin.lastName,
-        role:         "admin",
-        clinicId:     admin.clinicId ?? null,
-        isSuperAdmin: admin.isSuperAdmin === true,
-      },
-    });
+    res.status(200).json({ success: true, ...issueAdminSession(admin) });
   } catch {
     res.status(500).json({ success: false, message: "Server error" });
   }
@@ -136,10 +112,16 @@ export const updateDoctorStatus = async (req, res) => {
     // A tenant admin may only act on a doctor in their own clinic.
     const existing = await prisma.doctor.findUnique({
       where: { id: parseInt(id) },
-      select: { id: true, clinicId: true },
+      select: { id: true, clinicId: true, status: true },
     });
     if (!existing || !canAccessClinic(req, existing.clinicId)) {
       return res.status(404).json({ success: false, message: "Doctor not found" });
+    }
+
+    // An approved doctor uses one of the clinic's plan seats.
+    if (status === "APPROVED" && existing.status !== "APPROVED") {
+      const full = await checkSeatAvailable(existing.clinicId);
+      if (full) return res.status(409).json(full);
     }
 
     const doctor = await prisma.doctor.update({
@@ -547,6 +529,12 @@ export const toggleDoctorStatus = async (req, res) => {
     }
 
     const newStatus = doctor.status === "APPROVED" ? "SUSPENDED" : "APPROVED";
+
+    // Reactivating takes a plan seat again.
+    if (newStatus === "APPROVED") {
+      const full = await checkSeatAvailable(doctor.clinicId);
+      if (full) return res.status(409).json(full);
+    }
 
     const updated = await prisma.doctor.update({
       where: { id: parseInt(id) },

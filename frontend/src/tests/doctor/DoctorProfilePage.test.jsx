@@ -3,6 +3,8 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderWithProviders } from '../renderWithProviders';
 import DoctorProfilePage from '../../pages/doctor/DoctorProfilePage';
 import { doctorPortalApi } from '../../services/doctorPortal';
+import { specialtiesApi } from '../../services/specialties';
+import { TEST_SPECIALTIES } from '../specialtiesFixture';
 import { expectModalClosed } from './helpers';
 
 vi.mock('../../services/doctorPortal', async (importOriginal) => {
@@ -117,6 +119,23 @@ describe('DoctorProfilePage', () => {
     expect(await screen.findByText(/Profile submitted for review/)).toBeInTheDocument();
     expect(await screen.findByText(/Your profile is under review by admin/)).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('user'))).toMatchObject({ firstName: 'Kaveesha', specialisation: 'Cardiology' });
+  });
+
+  it('lets the doctor switch to a speciality an admin added', async () => {
+    specialtiesApi.list.mockResolvedValueOnce({ success: true, specialties: [...TEST_SPECIALTIES, { id: 16, name: 'Endocrinology', nameAr: 'الغدد الصماء', doctorCount: 0 }] });
+    doctorPortalApi.updateProfile.mockResolvedValue({ success: true, doctor: { ...baseDoctor, specialisation: 'Endocrinology' } });
+    renderPage();
+    const select = await screen.findByLabelText('Specialization');
+    fireEvent.mouseDown(select);
+    fireEvent.change(select, { target: { value: 'Endo' } });
+    fireEvent.click(await screen.findByTitle('Endocrinology'));
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
+    await waitFor(() => expect(doctorPortalApi.updateProfile).toHaveBeenCalledWith(expect.objectContaining({ specialisation: 'Endocrinology' })));
+  });
+
+  it('keeps a speciality that is no longer in the list selectable', async () => {
+    renderPage({ ...baseDoctor, specialisation: 'Sports Medicine' });
+    expect((await screen.findAllByText('Sports Medicine')).length).toBeGreaterThan(0);
   });
 
   it('saves an already approved profile without sending it back to review', async () => {

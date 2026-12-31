@@ -7,11 +7,11 @@ import { useTranslation } from 'react-i18next';
 import StatusTag from '../../components/common/StatusTag';
 import BookingSteps from '../../components/patient/BookingSteps';
 import { useClinicText } from '../../components/public/clinicText';
-import { specialtyLabel } from '../../components/public/specialties';
 import { isIsoDay } from '../../components/patient/appointmentRules';
 import { usePatientFormat } from '../../components/patient/usePatientFormat';
 import { formatCurrency, formatTime } from '../../utils/format';
 import '../../components/patient/patient.css';
+import { useSpecialtyLabel } from '../../hooks/useSpecialties';
 
 // Shown after POST /appointments. location.state carries the original fields
 // { reason, date, time, provider } plus { specialisation, clinic, appointmentId, doctorId, status, consultationFee }.
@@ -19,6 +19,7 @@ import '../../components/patient/patient.css';
 // `date` may be 'YYYY-MM-DD' (formatted here in the UI language) or an already formatted string.
 export default function AppointmentConfirmationPage() {
   const { t } = useTranslation();
+  const specialtyName = useSpecialtyLabel();
   const clinicText = useClinicText();
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -66,7 +67,7 @@ export default function AppointmentConfirmationPage() {
       value: (
         <Flex vertical align="flex-end">
           <span>{provider || '—'}</span>
-          {specialisation && <Typography.Text type="secondary" style={{ fontSize: 12 }}>{specialtyLabel(t, specialisation)}</Typography.Text>}
+          {specialisation && <Typography.Text type="secondary" style={{ fontSize: 12 }}>{specialtyName(specialisation)}</Typography.Text>}
         </Flex>
       ),
     },

@@ -11,6 +11,7 @@ import ThemeToggle from '../common/ThemeToggle';
 import NotificationBell from '../common/NotificationBell';
 import UserMenu from '../common/UserMenu';
 import PageLoader from '../common/PageLoader';
+import AccountChooserModal from '../auth/AccountChooserModal';
 import { PUBLIC_LINKS } from './menus';
 import { CONTACT_EMAIL, CONTACT_PHONE } from '../public/contact';
 
@@ -34,6 +35,7 @@ export function SiteFooter() {
               {PUBLIC_LINKS.map((l) => (
                 <Link key={l.to} to={l.to} className="site-footer__link">{t(l.label)}</Link>
               ))}
+              <Link to="/register/clinic" className="site-footer__link">{t('common.nav.registerClinic')}</Link>
             </Flex>
           </div>
           <div>
@@ -62,6 +64,9 @@ export default function PublicLayout({ contained = false }) {
   const { isRTL } = useLanguage();
   const screens = Grid.useBreakpoint();
   const [open, setOpen] = useState(false);
+  // 'login' | 'register' | null: which account chooser is open.
+  const [chooser, setChooser] = useState(null);
+  const openChooser = (mode) => { setOpen(false); setChooser(mode); };
   // The full menu needs ~1,100px (six links plus the account buttons); below
   // that the header uses the menu drawer instead of wrapping.
   const isDesktop = !!screens.xl;
@@ -74,8 +79,8 @@ export default function PublicLayout({ contained = false }) {
     </>
   ) : (
     <>
-      <Button onClick={() => { setOpen(false); navigate('/login'); }}>{t('common.actions.login')}</Button>
-      <Button type="primary" onClick={() => { setOpen(false); navigate('/register'); }}>{t('common.actions.register')}</Button>
+      <Button aria-haspopup="dialog" onClick={() => openChooser('login')}>{t('common.actions.login')}</Button>
+      <Button type="primary" aria-haspopup="dialog" onClick={() => openChooser('register')}>{t('common.actions.register')}</Button>
     </>
   );
 
@@ -124,6 +129,8 @@ export default function PublicLayout({ contained = false }) {
           <LanguageSwitcher block />
         </Flex>
       </Drawer>
+
+      <AccountChooserModal mode={chooser} onClose={() => setChooser(null)} onSwitch={setChooser} />
 
       <Content className="public-content">
         <Suspense fallback={<PageLoader />}>

@@ -298,23 +298,6 @@
     "emptyAll": "No paid appointments yet.",
     "emptyFiltered": "No earnings found for this date range."
   },
-  "specialisations": {
-    "generalSurgery": "General Surgery",
-    "cardiology": "Cardiology",
-    "dermatology": "Dermatology",
-    "neurology": "Neurology",
-    "orthopedics": "Orthopedics",
-    "pediatrics": "Pediatrics",
-    "psychiatry": "Psychiatry",
-    "ophthalmology": "Ophthalmology",
-    "ent": "ENT",
-    "gynecology": "Gynecology",
-    "urology": "Urology",
-    "oncology": "Oncology",
-    "radiology": "Radiology",
-    "anesthesiology": "Anesthesiology",
-    "generalPractice": "General Practice"
-  },
   "payment": {
     "CASH": "Cash at clinic",
     "CARD": "Card at clinic",

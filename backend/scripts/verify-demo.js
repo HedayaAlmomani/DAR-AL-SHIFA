@@ -3,7 +3,8 @@
 //   - clinic admins and doctors only ever see their own clinic's data;
 //   - a clinic admin cannot act on another clinic's doctor;
 //   - patients see their own visits across clinics, and public ratings match the reviews;
-//   - the public clinic pages list each demo clinic with exactly its own doctors.
+//   - the public clinic pages list each demo clinic with exactly its own doctors;
+//   - each demo clinic has its plan, trial or paid period, seat count and request.
 //
 //   npm run demo:verify          (API_URL defaults to http://localhost:5000)
 import "dotenv/config";
@@ -151,6 +152,53 @@ async function main() {
     const filtered = (await call("GET", `/api/doctors?clinic=${c.slug}`)).body.doctors || [];
     check(filtered.length === ownIds.length && filtered.every((d) => d.clinic?.slug === c.slug),
       `${c.name}: /api/doctors?clinic= returns only its doctors`, `got ${filtered.length}`);
+
+    // City, clinic and speciality combine on the doctors page.
+    const city = c.profile.city;
+    check(shown?.city === city, `${c.name}: listed in ${city}`, `listed in ${shown?.city}`);
+    const inCity = (await call("GET", `/api/doctors?city=${encodeURIComponent(city)}`)).body.doctors || [];
+    check(ownIds.every((id) => inCity.some((d) => d.id === id)) && inCity.every((d) => d.clinic?.city === city),
+      `${city}: /api/doctors?city= includes ${c.name}'s doctors and only doctors in ${city}`, `got ${inCity.length}`);
+    const spec = c.doctors[0].specialisation;
+    const combined = (await call("GET",
+      `/api/doctors?city=${encodeURIComponent(city)}&clinic=${c.slug}&specialisation=${encodeURIComponent(spec)}`)).body.doctors || [];
+    const expected = c.doctors.filter((d) => d.specialisation === spec).length;
+    check(combined.length === expected && combined.every((d) => d.clinic?.slug === c.slug && d.specialisation === spec),
+      `${c.name}: city + clinic + ${spec} returns its ${expected} matching doctor(s)`, `got ${combined.length}`);
+    const elsewhere = DEMO_CLINICS.find((o) => o.profile.city !== city);
+    const mismatch = (await call("GET", `/api/doctors?city=${encodeURIComponent(elsewhere.profile.city)}&clinic=${c.slug}`)).body.doctors;
+    check(Array.isArray(mismatch) && mismatch.length === 0,
+      `${c.name}: asking for it in ${elsewhere.profile.city} returns no doctors`, `got ${mismatch?.length}`);
+  }
+
+  const unknown = await call("GET", "/api/doctors?city=Atlantis");
+  check(unknown.status === 400, "An unknown city is rejected (400)", `status ${unknown.status}`);
+
+  // 7. Subscriptions
+  console.log("\nSubscriptions");
+  for (const c of DEMO_CLINICS) {
+    const token = adminToken.get(c.slug);
+    if (!token) continue;
+    const want = c.subscription;
+    const r = await call("GET", "/api/admin/subscription", { token });
+    const sub = r.body.subscription;
+    const stage = want.status === "TRIALING" ? "TRIAL" : "ACTIVE";
+    check(r.status === 200 && sub?.plan?.code === want.plan && sub?.billingCycle === want.billingCycle
+      && r.body.access?.stage === stage && r.body.access?.access === "FULL",
+      `${c.name}: ${want.plan} plan, ${stage.toLowerCase()}, full access`,
+      `HTTP ${r.status} plan ${sub?.plan?.code} stage ${r.body.access?.stage}`);
+    const limit = want.doctorLimit ?? sub?.plan?.maxDoctors ?? null;
+    check(r.body.seats?.used === c.doctors.length && r.body.seats?.limit === limit,
+      `${c.name}: ${c.doctors.length} of ${limit ?? "unlimited"} doctor seats used`,
+      `got ${r.body.seats?.used} of ${r.body.seats?.limit}`);
+    check(Boolean(sub?.request) === Boolean(want.request),
+      `${c.name}: ${want.request ? "has" : "has no"} pending plan request`);
+    const platform = await call("GET", "/api/admin/clinics", { token });
+    check(platform.status === 403, `${c.name}: its admin cannot open the platform clinic list`, `HTTP ${platform.status}`);
+    const doctorKey = c.doctors[0].key;
+    const access = await call("GET", "/api/clinic-access", { token: doctorToken.get(doctorKey) });
+    check(access.status === 200 && access.body.access?.access === "FULL" && access.body.plan?.code === want.plan,
+      `${c.name}: its doctors see full access on the ${want.plan} plan`, `HTTP ${access.status}`);
   }
 
   console.log(failures ? `\n❌ ${failures} check(s) failed` : "\n✅ All demo checks passed");

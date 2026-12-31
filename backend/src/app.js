@@ -8,6 +8,7 @@ import doctorRoutes         from "./routes/doctor.routes.js";
 import doctorProtectedRoutes from "./routes/doctor.protected.routes.js";
 import doctorPublicRoutes   from "./routes/doctor.public.routes.js";
 import clinicPublicRoutes   from "./routes/clinic.public.routes.js";
+import specialtyPublicRoutes from "./routes/specialty.public.routes.js";
 import adminRoutes          from "./routes/admin.routes.js";
 import patientProtectedRoutes from "./routes/patient.protected.routes.js";
 import appointmentRoutes    from "./routes/appointment.routes.js";
@@ -17,6 +18,9 @@ import paymentRoutes from "./routes/payment.routes.js";
 import symptomRoutes from "./routes/symptom.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
 import reviewRoutes from "./routes/review.routes.js";
+import subscriptionRoutes from "./routes/subscription.routes.js";
+import planPublicRoutes from "./routes/plan.public.routes.js";
+import clinicAccessRoutes from "./routes/clinicAccess.routes.js";
 import prisma from "./lib/prisma.js";
 import { logger } from "./lib/logger.js";
 import { notFound, errorHandler } from "./middlewares/error.middleware.js";
@@ -84,9 +88,13 @@ app.use("/api/doctor",  doctorProtectedRoutes);
 // Public doctor routes
 app.use("/api/doctors", doctorPublicRoutes);
 app.use("/api/clinics", clinicPublicRoutes);
+app.use("/api/specialties", specialtyPublicRoutes);
 
 // Admin routes
 app.use("/api/admin", adminRoutes);
+app.use("/api/admin", subscriptionRoutes);
+app.use("/api/plans", planPublicRoutes);
+app.use("/api/clinic-access", clinicAccessRoutes);
 
 app.use("/api/patient",      patientProtectedRoutes);
 app.use("/api/appointments", appointmentRoutes);

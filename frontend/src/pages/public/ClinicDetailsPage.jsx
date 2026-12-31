@@ -14,13 +14,15 @@ import InfoChip from '../../components/public/InfoChip';
 import RatingStars from '../../components/public/RatingStars';
 import SectionHeading from '../../components/public/SectionHeading';
 import { useClinicText } from '../../components/public/clinicText';
-import { specialtyLabel } from '../../components/public/specialties';
+import { cityLabel } from '../../components/public/cities';
 import { useBookingGuard } from '../../components/public/useBookingGuard';
 import '../../components/public/public.css';
+import { useSpecialtyLabel } from '../../hooks/useSpecialties';
 
 export default function ClinicDetailsPage() {
   const { slug } = useParams();
   const { t } = useTranslation();
+  const specialtyName = useSpecialtyLabel();
   const navigate = useNavigate();
   const text = useClinicText();
   const ensurePatient = useBookingGuard();
@@ -93,7 +95,7 @@ export default function ClinicDetailsPage() {
     );
   }
 
-  const city = text(clinic, 'city');
+  const city = cityLabel(t, clinic.city);
   const address = text(clinic, 'address');
   const description = text(clinic, 'description');
   const specialties = clinic.specialisations ?? [];
@@ -176,7 +178,7 @@ export default function ClinicDetailsPage() {
                   onChange={(checked) => setSpecialty(checked ? s : '')}
                   className="pub-clinic-filter"
                 >
-                  {specialtyLabel(t, s)}
+                  {specialtyName(s)}
                 </Tag.CheckableTag>
               ))}
             </Flex>

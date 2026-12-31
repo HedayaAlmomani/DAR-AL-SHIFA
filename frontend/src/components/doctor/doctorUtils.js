@@ -80,11 +80,6 @@ export function nameInitials(name) {
     .toUpperCase() || '?';
 }
 
-export const SPECIALISATIONS = [
-  'General Surgery', 'Cardiology', 'Dermatology', 'Neurology', 'Orthopedics', 'Pediatrics', 'Psychiatry',
-  'Ophthalmology', 'ENT', 'Gynecology', 'Urology', 'Oncology', 'Radiology', 'Anesthesiology', 'General Practice',
-];
-
 export const APPOINTMENT_DURATIONS = [15, 30, 60];
 
 // Monday-first week, matching the original schedule and availability pages.

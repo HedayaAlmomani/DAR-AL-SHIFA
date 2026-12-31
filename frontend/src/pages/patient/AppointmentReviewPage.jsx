@@ -12,7 +12,6 @@ import PageHeader from '../../components/common/PageHeader';
 import PayAtClinicNotice from '../../components/billing/PayAtClinic';
 import BookingSteps from '../../components/patient/BookingSteps';
 import { clinicPath, useClinicText } from '../../components/public/clinicText';
-import { specialtyLabel } from '../../components/public/specialties';
 import { appointmentDay } from '../../components/patient/appointmentRules';
 import { usePatientFormat } from '../../components/patient/usePatientFormat';
 import { useRefreshPatientData } from '../../components/patient/useRefreshPatientData';
@@ -22,11 +21,13 @@ import { doctorKeys, doctorsApi } from '../../services/doctors';
 import { patientApi } from '../../services/patient';
 import { doctorName, formatCurrency, formatTime } from '../../utils/format';
 import '../../components/patient/patient.css';
+import { useSpecialtyLabel } from '../../hooks/useSpecialties';
 
 // Receives location.state = { doctorId, date: 'YYYY-MM-DD', time: '09:00 AM', reason }
 // from the doctor's public profile or the booking page, and books with POST /appointments.
 export default function AppointmentReviewPage() {
   const { t } = useTranslation();
+  const specialtyName = useSpecialtyLabel();
   const navigate = useNavigate();
   const { state } = useLocation();
   const { isRTL } = useLanguage();
@@ -113,7 +114,7 @@ export default function AppointmentReviewPage() {
                 <Flex vertical style={{ minWidth: 0 }}>
                   <Typography.Text type="secondary" style={{ fontSize: 13 }}>{t('patient.review.selectedSpecialist')}</Typography.Text>
                   <Typography.Title level={4} style={{ margin: 0 }}>{doctorName(doctor)}</Typography.Title>
-                  <Typography.Text type="secondary">{specialtyLabel(t, doctor.specialisation)}</Typography.Text>
+                  <Typography.Text type="secondary">{specialtyName(doctor.specialisation)}</Typography.Text>
                   {doctor.clinic?.slug && (
                     <Link to={clinicPath(doctor.clinic)} className="booking-clinic">
                       <MedicineBoxOutlined aria-hidden="true" /> {clinicText(doctor.clinic)}

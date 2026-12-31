@@ -1,0 +1,80 @@
+/* Log in / Sign up chooser opened from the public header. Colours come from the
+   --app-* variables, which follow the theme (light or dark) and the Settings colours. */
+.account-chooser__intro { margin-bottom: 16px !important; }
+
+.account-chooser__group + .account-chooser__group { margin-top: 18px; }
+.account-chooser__group-title {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--app-text-secondary);
+}
+[dir='rtl'] .account-chooser__group-title { letter-spacing: 0; }
+
+.account-chooser__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+
+.account-option {
+  --tone: var(--app-primary);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--app-border);
+  border-radius: 12px;
+  background: var(--app-bg-container);
+  color: var(--app-text);
+  transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
+}
+.account-option:hover {
+  text-decoration: none;
+  border-color: color-mix(in srgb, var(--tone) 55%, transparent);
+  background: color-mix(in srgb, var(--tone) 5%, var(--app-bg-container));
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--tone) 12%, transparent);
+}
+.account-option:focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
+.account-option--secondary { --tone: var(--app-secondary); }
+.account-option--violet { --tone: #7c3aed; }
+.account-option--slate { --tone: #475569; }
+[data-theme='dark'] .account-option--violet { --tone: #a78bfa; }
+[data-theme='dark'] .account-option--slate { --tone: #94a3b8; }
+
+.account-option__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  font-size: 19px;
+  color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+}
+.account-option__text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.account-option__heading { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.account-option__title { font-weight: 600; font-size: 15px; }
+.account-option__badge { margin: 0; font-size: 11px; line-height: 18px; }
+.account-option__desc { font-size: 13px; line-height: 1.45; color: var(--app-text-secondary); }
+.account-option__arrow { flex: none; font-size: 12px; color: var(--app-text-secondary); transition: transform 0.15s, color 0.15s; }
+.account-option:hover .account-option__arrow { color: var(--tone); transform: translateX(3px); }
+[dir='rtl'] .account-option__arrow { transform: scaleX(-1); }
+[dir='rtl'] .account-option:hover .account-option__arrow { transform: scaleX(-1) translateX(3px); }
+
+.account-chooser__note { margin: 16px 0 0 !important; font-size: 13px; }
+.account-chooser__footer {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--app-border);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  flex-wrap: wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .account-option, .account-option__arrow { transition: none; }
+  .account-option:hover .account-option__arrow { transform: none; }
+  [dir='rtl'] .account-option:hover .account-option__arrow { transform: scaleX(-1); }
+}

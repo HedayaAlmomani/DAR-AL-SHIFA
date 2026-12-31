@@ -12,7 +12,8 @@ import DoctorRail from '../../components/public/DoctorRail';
 import HowItWorks from '../../components/public/HowItWorks';
 import FaqSection from '../../components/public/FaqSection';
 import CtaBanner from '../../components/public/CtaBanner';
-import { SPECIALTIES, specialtyLabel, specialtyMeta } from '../../components/public/specialties';
+import { specialtyMeta } from '../../components/public/specialties';
+import { useSpecialties } from '../../hooks/useSpecialties';
 import { doctorsSearchLink, specialtyLink } from '../../components/public/links';
 import { useAllDoctors } from '../../components/public/usePublicDoctors';
 import heroImg from '../../assets/DoctorHero.png';
@@ -35,11 +36,14 @@ const FEATURED = [
   { value: 'Pediatrics', img: pediatricsImg },
 ];
 const FEATURED_VALUES = FEATURED.map((f) => f.value);
-const MORE_SPECIALTIES = SPECIALTIES.filter((s) => !FEATURED_VALUES.includes(s.value));
 const POPULAR = ['Cardiology', 'Dermatology', 'Pediatrics', 'Neurology'];
+
+// Hides a built-in speciality once the list has loaded without it (an admin removed it).
+const offered = (specialties, value) => !specialties.isSuccess || specialties.has(value);
 
 function Hero() {
   const { t } = useTranslation();
+  const specialties = useSpecialties();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const { data: doctors, isSuccess } = useAllDoctors();
@@ -82,8 +86,8 @@ function Hero() {
 
             <Flex gap={8} wrap align="center" className="pub-popular">
               <span>{t('public.home.hero.popular')}</span>
-              {POPULAR.map((value) => (
-                <Link key={value} to={specialtyLink(value)}>{specialtyLabel(t, value)}</Link>
+              {POPULAR.filter((value) => offered(specialties, value)).map((value) => (
+                <Link key={value} to={specialtyLink(value)}>{specialties.label(value)}</Link>
               ))}
             </Flex>
 
@@ -103,7 +107,7 @@ function Hero() {
               </div>
               <span className="pub-trust__divider" />
               <div>
-                <div className="pub-trust__value">{SPECIALTIES.length}</div>
+                <div className="pub-trust__value">{specialties.isSuccess ? specialties.specialties.length : '—'}</div>
                 <div className="pub-trust__label">{t('public.home.hero.statSpecialties')}</div>
               </div>
               <span className="pub-trust__divider" />
@@ -144,7 +148,14 @@ function Hero() {
 function Specialties() {
   const { t } = useTranslation();
   const { isRTL } = useLanguage();
+  const specialties = useSpecialties();
+  const specialtyName = specialties.label;
   const [showAll, setShowAll] = useState(false);
+  const featured = FEATURED.filter(({ value }) => offered(specialties, value));
+  // Every other speciality in the admins' list, including ones they added.
+  const more = specialties.specialties
+    .filter((s) => !FEATURED_VALUES.includes(s.name))
+    .map((s) => ({ value: s.name, ...specialtyMeta(s.name) }));
   const Arrow = isRTL ? ArrowLeftOutlined : ArrowRightOutlined;
 
   return (
@@ -156,7 +167,7 @@ function Specialties() {
           subtitle={t('public.home.specialties.subtitle')}
         />
         <Row gutter={[16, 16]}>
-          {FEATURED.map(({ value, img }) => {
+          {featured.map(({ value, img }) => {
             const { icon: Icon, color } = specialtyMeta(value);
             return (
               <Col key={value} xs={12} sm={8} lg={4}>
@@ -164,12 +175,12 @@ function Specialties() {
                   to={specialtyLink(value)}
                   className="pub-spec-tile"
                   style={{ '--spec': color }}
-                  aria-label={t('public.home.specialties.tileLabel', { specialty: specialtyLabel(t, value) })}
+                  aria-label={t('public.home.specialties.tileLabel', { specialty: specialtyName(value) })}
                 >
                   <img src={img} alt="" loading="lazy" />
                   <span className="pub-spec-tile__body">
                     <span className="pub-spec-tile__icon"><Icon aria-hidden="true" /></span>
-                    <span className="pub-spec-tile__name">{specialtyLabel(t, value)}</span>
+                    <span className="pub-spec-tile__name">{specialtyName(value)}</span>
                     <span className="pub-spec-tile__cta">{t('public.home.specialties.findDoctors')} <Arrow aria-hidden="true" /></span>
                   </span>
                 </Link>
@@ -180,13 +191,13 @@ function Specialties() {
 
         {showAll && (
           <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
-            {MORE_SPECIALTIES.map((spec) => {
+            {more.map((spec) => {
               const Icon = spec.icon;
               return (
                 <Col key={spec.value} xs={12} sm={8}>
                   <Link to={specialtyLink(spec.value)} className="pub-spec-chip" style={{ '--spec': spec.color }}>
                     <span className="pub-spec-chip__icon"><Icon aria-hidden="true" /></span>
-                    <span className="pub-spec-chip__name">{specialtyLabel(t, spec.value)}</span>
+                    <span className="pub-spec-chip__name">{specialtyName(spec.value)}</span>
                   </Link>
                 </Col>
               );

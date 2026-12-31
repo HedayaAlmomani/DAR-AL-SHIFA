@@ -1,8 +1,9 @@
-import { Navigate } from 'react-router-dom';
-import { Alert, Button, Form, Input, Typography } from 'antd';
-import { LockOutlined, MailOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
+import { Navigate, useLocation } from 'react-router-dom';
+import { Alert, Form, Input } from 'antd';
+import { LockOutlined, MailOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import AuthShell from '../../components/layouts/AuthShell';
+import AuthSubmitButton from '../../components/auth/AuthSubmitButton';
 import RouterLink from '../../components/auth/RouterLink';
 import { useSignIn } from '../../components/auth/useSignIn';
 import { signInErrorMessage } from '../../components/auth/authUtils';
@@ -10,7 +11,10 @@ import { DASHBOARD_PATH, useAuth } from '../../contexts/authContext';
 
 export default function AdminLoginPage() {
   const { t } = useTranslation();
+  const location = useLocation();
   const { isAuthenticated, role: sessionRole } = useAuth();
+  // Clinic and platform admins share this sign-in; the header's chooser says which one was picked.
+  const portal = ['clinic', 'platform'].includes(location.state?.portal) ? location.state.portal : null;
   const signIn = useSignIn();
 
   if (isAuthenticated && signIn.isIdle) {
@@ -21,21 +25,14 @@ export default function AdminLoginPage() {
 
   return (
     <AuthShell
-      icon={<SafetyCertificateOutlined />}
+      audience="clinic"
+      eyebrow={t(portal ? `auth.admin.portals.${portal}.eyebrow` : 'auth.admin.portal')}
       title={t('auth.admin.title')}
-      subtitle={
-        <>
-          <span className="section-eyebrow" style={{ display: 'block', marginBottom: 4 }}>{t('auth.admin.portal')}</span>
-          {t('auth.admin.subtitle')}
-        </>
-      }
-      footer={
-        <Typography.Text type="secondary">
-          {t('auth.admin.notAdmin')} <RouterLink to="/login">{t('auth.admin.userLogin')}</RouterLink>
-        </Typography.Text>
-      }
+      subtitle={t(portal ? `auth.admin.portals.${portal}.subtitle` : 'auth.admin.subtitle')}
+      prompt={<>{t('auth.admin.newClinic')} <RouterLink to="/register/clinic">{t('auth.admin.startTrial')}</RouterLink></>}
+      footer={<>{t('auth.admin.notAdmin')} <RouterLink to="/login">{t('auth.admin.userLogin')}</RouterLink></>}
     >
-      <Form layout="vertical" requiredMark={false} onFinish={onFinish} noValidate style={{ marginTop: 8 }}>
+      <Form className="login-form" layout="vertical" requiredMark={false} onFinish={onFinish} noValidate>
         <Form.Item
           label={t('auth.fields.email')}
           name="email"
@@ -67,12 +64,12 @@ export default function AdminLoginPage() {
         </Form.Item>
 
         {signIn.isError && (
-          <Alert type="error" showIcon title={signInErrorMessage(signIn.error, t)} style={{ marginBottom: 16 }} />
+          <Alert type="error" showIcon title={signInErrorMessage(signIn.error, t)} className="login-card__error" />
         )}
 
-        <Button type="primary" htmlType="submit" size="large" block loading={signIn.isPending}>
+        <AuthSubmitButton htmlType="submit" loading={signIn.isPending}>
           {t('auth.admin.submit')}
-        </Button>
+        </AuthSubmitButton>
       </Form>
     </AuthShell>
   );

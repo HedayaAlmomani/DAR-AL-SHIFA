@@ -1,0 +1,13 @@
+.plan-card { height: 100%; border-width: 1.5px; transition: border-color 0.15s, box-shadow 0.15s; }
+.plan-card .ant-card-body { height: 100%; }
+.plan-card--clickable { cursor: pointer; }
+.plan-card--clickable:hover { border-color: var(--ant-color-primary); }
+.plan-card--clickable:focus-visible { outline: 2px solid var(--ant-color-primary); outline-offset: 2px; }
+.plan-card--selected { border-color: var(--ant-color-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ant-color-primary) 18%, transparent); }
+.plan-card__check { color: var(--ant-color-primary); font-size: 18px; }
+.plan-card__amount { font-size: 22px; }
+.plan-card__tick { color: var(--ant-color-success); }
+.plan-card__features { font-size: 13px; }
+.plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.access-banner { margin-bottom: 16px; }
+.subscription-usage { min-width: 160px; }

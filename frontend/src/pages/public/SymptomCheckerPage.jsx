@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Trans, useTranslation } from 'react-i18next';
 import { Alert, App, Button, Card, Col, Empty, Flex, Input, Row, Skeleton, Spin, Steps, Tag, Typography } from 'antd';
 import {
@@ -13,7 +13,8 @@ import { getErrorMessage } from '../../services/api';
 import { publicApi } from '../../services/public';
 import PageHero from '../../components/public/PageHero';
 import DoctorCard from '../../components/public/DoctorCard';
-import { SPECIALTY_VALUES, specialtyLabel } from '../../components/public/specialties';
+import { useSpecialties } from '../../hooks/useSpecialties';
+import { specialtiesApi, specialtyKeys } from '../../services/specialties';
 import { useDoctorsBySpecialty } from '../../components/public/usePublicDoctors';
 import { useBookingGuard } from '../../components/public/useBookingGuard';
 import '../../components/public/public.css';
@@ -70,6 +71,8 @@ export default function SymptomCheckerPage() {
   const { isRTL } = useLanguage();
   const ensurePatient = useBookingGuard();
   const inputRef = useRef(null);
+  const specialties = useSpecialties();
+  const queryClient = useQueryClient();
 
   const [inputValue, setInputValue] = useState('');
   const [symptoms, setSymptoms] = useState([]);
@@ -80,7 +83,12 @@ export default function SymptomCheckerPage() {
       const data = await publicApi.analyseSymptoms(list);
       if (!data?.success || !data.analysis) throw new AnalysisError(data?.message || '');
       const result = { ...data.analysis };
-      if (!SPECIALTY_VALUES.includes(result.specialisation)) result.specialisation = 'General Practice';
+      // The API answers with a speciality from the admins' list; guard against anything else.
+      const known = await queryClient
+        .ensureQueryData({ queryKey: specialtyKeys.list(), queryFn: specialtiesApi.list })
+        .then((res) => (res?.specialties ?? []).map((s) => s.name))
+        .catch(() => null);
+      if (known?.length && !known.includes(result.specialisation)) result.specialisation = 'General Practice';
       return result;
     },
   });
@@ -151,7 +159,7 @@ export default function SymptomCheckerPage() {
     (s) => !added.includes(normalize(s.text).toLowerCase())
   );
   const urgency = result ? URGENCY[result.urgency] : null;
-  const specName = specialisation ? specialtyLabel(t, specialisation) : '';
+  const specName = specialisation ? specialties.label(specialisation) : '';
 
   return (
     <div className="pub-page">

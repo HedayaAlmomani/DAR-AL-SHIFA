@@ -20,7 +20,6 @@ export const DEMO_CLINICS = [
     profile: {
       nameAr: "مركز عمّان لصحة العائلة",
       city: "Amman",
-      cityAr: "عمّان",
       address: "Al-Madina Al-Munawwara Street, Tla' Al-Ali, Amman",
       addressAr: "شارع المدينة المنورة، تلاع العلي، عمّان",
       phone: "+962 79 000 1001",
@@ -31,6 +30,12 @@ export const DEMO_CLINICS = [
         "عيادة عائلية لجميع الأعمار: فحوصات دورية ورعاية الأطفال وصحة القلب والأمراض الجلدية تحت سقف واحد، مع مواعيد خلال الأسبوع نفسه.",
     },
     admin: { firstName: "Hala", lastName: "Qudah" },
+    // Paid monthly; renews in about three weeks.
+    subscription: {
+      plan: "professional", status: "ACTIVE", billingCycle: "MONTHLY",
+      startedDaysAgo: 40, periodStartDaysAgo: 10, periodEndsInDays: 20,
+      payment: { amount: 49, method: "CLIQ", ref: "CLQ-20261221-0417" },
+    },
     doctors: [
       {
         key: "A1", firstName: "Khaled", lastName: "Mansour", specialisation: "General Practice",
@@ -69,7 +74,6 @@ export const DEMO_CLINICS = [
     profile: {
       nameAr: "عيادات إربد التخصصية",
       city: "Irbid",
-      cityAr: "إربد",
       address: "University Street, Irbid",
       addressAr: "شارع الجامعة، إربد",
       phone: "+962 79 000 2001",
@@ -80,6 +84,12 @@ export const DEMO_CLINICS = [
         "رعاية تخصصية للعظام والمفاصل والدماغ والأعصاب وأمراض الأنف والأذن والحنجرة، بالقرب من جامعة اليرموك.",
     },
     admin: { firstName: "Mahmoud", lastName: "Bataineh" },
+    // Enterprise with an agreed limit of 8 doctors, paid yearly.
+    subscription: {
+      plan: "enterprise", status: "ACTIVE", billingCycle: "YEARLY", doctorLimit: 8,
+      startedDaysAgo: 75, periodStartDaysAgo: 60, periodEndsInDays: 305,
+      payment: { amount: 1200, method: "BANK_TRANSFER", ref: "AB-TRF-558201" },
+    },
     doctors: [
       {
         key: "I1", firstName: "Faris", lastName: "Zoubi", specialisation: "Orthopedics",
@@ -111,7 +121,6 @@ export const DEMO_CLINICS = [
     profile: {
       nameAr: "عيادة الزرقاء للمرأة والطفل",
       city: "Zarqa",
-      cityAr: "الزرقاء",
       address: "Al-Sa'ada Street, Zarqa",
       addressAr: "شارع السعادة، الزرقاء",
       phone: "+962 79 000 3001",
@@ -122,6 +131,12 @@ export const DEMO_CLINICS = [
         "صحة المرأة ومتابعة الحمل ورعاية الأطفال، إلى جانب عيادات العيون والصحة النفسية والطب العام لجميع أفراد العائلة.",
     },
     admin: { firstName: "Suha", lastName: "Khawaldeh" },
+    // Free trial with every seat in use, and a request to start paying yearly.
+    subscription: {
+      plan: "professional", status: "TRIALING", billingCycle: "MONTHLY",
+      startedDaysAgo: 5, trialEndsInDays: 9,
+      request: { plan: "professional", billingCycle: "YEARLY", daysAgo: 1, note: "Please send the bank transfer details." },
+    },
     doctors: [
       {
         key: "Z1", firstName: "Maha", lastName: "Shdeifat", specialisation: "Gynecology",

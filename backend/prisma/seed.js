@@ -1,5 +1,7 @@
 import prisma from "../src/lib/prisma.js";
 import bcryptjs from "bcryptjs";
+import { seedSpecialtiesIfEmpty } from "../src/lib/specialties.js";
+import { ensureClinicSubscription } from "../src/lib/subscription.js";
 
 async function main() {
   const email    = process.env.ADMIN_EMAIL    || "admin@dams.com";
@@ -8,11 +10,16 @@ async function main() {
   const hashed = await bcryptjs.hash(password, 10);
 
   // Ensure a default clinic exists (also created by the multi-tenancy migration).
-  await prisma.clinic.upsert({
+  const clinic = await prisma.clinic.upsert({
     where:  { slug: "default" },
     update: {},
-    create: { name: "Default Clinic", slug: "default", status: "ACTIVE" },
+    create: { name: "Default Clinic", slug: "default", status: "ACTIVE", city: "Amman" },
   });
+  // Its subscription (Enterprise, no doctor limit, no end date) if it has none.
+  await ensureClinicSubscription(prisma, clinic.id);
+
+  // The specialities doctors choose from (admins can change the list afterwards).
+  await seedSpecialtiesIfEmpty(prisma);
 
   // The bootstrap admin is a platform super-admin (no clinic, manages all).
   await prisma.admin.upsert({

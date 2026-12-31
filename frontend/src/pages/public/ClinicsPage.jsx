@@ -6,18 +6,18 @@ import { EnvironmentOutlined, ReloadOutlined, SearchOutlined } from '@ant-design
 import { Trans, useTranslation } from 'react-i18next';
 import PageHero from '../../components/public/PageHero';
 import ClinicCard from '../../components/public/ClinicCard';
-import { useClinicText } from '../../components/public/clinicText';
-import { specialtyLabel } from '../../components/public/specialties';
+import { cityLabel } from '../../components/public/cities';
 import { clinicKeys, clinicsApi } from '../../services/clinics';
 import '../../components/public/public.css';
+import { useSpecialtyLabel } from '../../hooks/useSpecialties';
 
-// The city filter compares the English city name, so a link like ?city=Irbid
-// works in both languages.
+// The city filter uses the city's stored (English) name, so a link like
+// ?city=Irbid works in both languages.
 const cityKey = (clinic) => (clinic.city ?? '').trim();
 
 export default function ClinicsPage() {
   const { t } = useTranslation();
-  const text = useClinicText();
+  const specialtyName = useSpecialtyLabel();
 
   // Search and city live in the URL so Back and refresh keep them.
   const [params, setParams] = useSearchParams();
@@ -46,12 +46,12 @@ export default function ClinicsPage() {
     const byKey = new Map();
     clinics.forEach((c) => {
       const key = cityKey(c);
-      if (key && !byKey.has(key)) byKey.set(key, text(c, 'city'));
+      if (key && !byKey.has(key)) byKey.set(key, cityLabel(t, key));
     });
     return [...byKey.entries()]
       .map(([value, label]) => ({ value, label }))
       .sort((a, b) => a.label.localeCompare(b.label));
-  }, [clinics, text]);
+  }, [clinics, t]);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -59,15 +59,15 @@ export default function ClinicsPage() {
       if (city && cityKey(c) !== city) return false;
       if (!q) return true;
       const haystack = [
-        c.name, c.nameAr, c.city, c.cityAr,
-        ...(c.specialisations ?? []).flatMap((s) => [s, specialtyLabel(t, s)]),
+        c.name, c.nameAr, c.city, cityLabel(t, c.city),
+        ...(c.specialisations ?? []).flatMap((s) => [s, specialtyName(s)]),
       ];
       return haystack.some((v) => typeof v === 'string' && v.toLowerCase().includes(q));
     });
-  }, [clinics, search, city, t]);
+  }, [clinics, search, city, t, specialtyName]);
 
   const hasFilters = !!(search || city);
-  const cityLabel = cityOptions.find((o) => o.value === city)?.label ?? city;
+  const selectedCityName = cityOptions.find((o) => o.value === city)?.label ?? city;
   const clearAll = () => updateParams({ search: '', city: '' });
 
   let results;
@@ -154,7 +154,7 @@ export default function ClinicsPage() {
                 <Tag closable onClose={() => updateParams({ search: '' })}>{t('public.clinics.searchTag', { value: search })}</Tag>
               )}
               {city && (
-                <Tag closable color="blue" onClose={() => updateParams({ city: '' })}>{cityLabel}</Tag>
+                <Tag closable color="blue" onClose={() => updateParams({ city: '' })}>{selectedCityName}</Tag>
               )}
             </Flex>
           )}

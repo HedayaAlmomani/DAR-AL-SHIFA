@@ -42,7 +42,7 @@ beforeAll(async () => {
     data: {
       clinicId,
       firstName: "Clinic", lastName: "Doctor", email: DOCTOR_EMAIL, password: hashed,
-      phone: "0771234567", specialisation: "General", status: "APPROVED", profileStatus: "APPROVED",
+      phone: "0771234567", specialisation: "General Practice", status: "APPROVED", profileStatus: "APPROVED",
       consultationFee: FEE,
     },
   });

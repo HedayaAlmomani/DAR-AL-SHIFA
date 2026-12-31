@@ -6,6 +6,7 @@ import { useLanguage } from '../../hooks/useLanguage';
 import RatingStars from './RatingStars';
 import SpecialtyBadge from './SpecialtyBadge';
 import { clinicPath, useClinicText } from './clinicText';
+import { cityLabel } from './cities';
 import './public.css';
 
 const MAX_SPECIALTIES = 3;
@@ -21,7 +22,7 @@ export default function ClinicCard({ clinic }) {
   const text = useClinicText();
   const path = clinicPath(clinic);
   const name = text(clinic, 'name');
-  const city = text(clinic, 'city');
+  const city = cityLabel(t, clinic.city);
   const description = text(clinic, 'description');
   const specialties = clinic.specialisations ?? [];
   const extra = specialties.length - MAX_SPECIALTIES;

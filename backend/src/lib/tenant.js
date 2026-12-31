@@ -43,19 +43,25 @@ export const getDefaultClinicId = async () => {
   return def?.id ?? null;
 };
 
+// Clinics a doctor may apply to: approved ones, and newly registered ones still
+// awaiting approval (their admin shares a join link while setting up).
+const JOINABLE_STATUSES = ["ACTIVE", "PENDING"];
+
 // Resolve which clinic a public signup (e.g. a doctor applying) joins. This is
 // the ONE place request input picks a clinic, and it is only an application —
 // access is still gated by the clinic admin's approval. Falls back to the
 // default clinic so existing single-tenant flows keep working.
 export const resolveSignupClinic = async ({ clinicId, clinicSlug } = {}) => {
   if (clinicId != null && clinicId !== "") {
-    const c = await prisma.clinic.findUnique({ where: { id: Number(clinicId) } });
-    if (c && c.status === "ACTIVE") return c.id;
+    const id = Number(clinicId);
+    if (!Number.isInteger(id) || id <= 0) return null;
+    const c = await prisma.clinic.findUnique({ where: { id } });
+    if (c && JOINABLE_STATUSES.includes(c.status)) return c.id;
     return null; // explicit but invalid clinic → caller rejects
   }
   if (clinicSlug) {
-    const c = await prisma.clinic.findUnique({ where: { slug: String(clinicSlug) } });
-    if (c && c.status === "ACTIVE") return c.id;
+    const c = await prisma.clinic.findUnique({ where: { slug: String(clinicSlug).toLowerCase() } });
+    if (c && JOINABLE_STATUSES.includes(c.status)) return c.id;
     return null;
   }
   return getDefaultClinicId();

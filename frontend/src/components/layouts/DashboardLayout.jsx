@@ -12,6 +12,8 @@ import ThemeToggle from '../common/ThemeToggle';
 import NotificationBell from '../common/NotificationBell';
 import UserMenu from '../common/UserMenu';
 import PageLoader from '../common/PageLoader';
+import ClinicAccessGate from '../subscription/ClinicAccessGate';
+import { useAdminAccess } from '../admin/adminUtils';
 import { MENU_ALIASES, ROLE_MENUS } from './menus';
 
 const { Header, Sider, Content } = Layout;
@@ -38,7 +40,17 @@ export default function DashboardLayout({ role: roleProp }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const role = roleProp || sessionRole;
-  const entries = useMemo(() => ROLE_MENUS[role] || [], [role]);
+  const adminAccess = useAdminAccess();
+  // Platform-only entries need a known platform admin; clinic-only ones a known clinic admin.
+  const entries = useMemo(
+    () =>
+      (ROLE_MENUS[role] || []).filter((e) => {
+        if (!e.audience) return true;
+        if (!adminAccess.known) return false;
+        return e.audience === 'platform' ? adminAccess.isSuperAdmin : !adminAccess.isSuperAdmin;
+      }),
+    [role, adminAccess.known, adminAccess.isSuperAdmin]
+  );
   const selected = activeKey(pathname, entries);
 
   const items = useMemo(
@@ -157,7 +169,9 @@ export default function DashboardLayout({ role: roleProp }) {
         <Content className="dashboard-content">
           <div className="dashboard-content__inner">
             <Suspense fallback={<PageLoader />}>
-              <Outlet />
+              <ClinicAccessGate role={role}>
+                <Outlet />
+              </ClinicAccessGate>
             </Suspense>
           </div>
         </Content>

@@ -1,4 +1,5 @@
 import prisma from "../lib/prisma.js";
+import { bookableClinicWhere } from "../lib/subscription.js";
 import { validationResult } from "express-validator";
 
 const VALID_DAYS = ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"];
@@ -169,7 +170,7 @@ export const getPublicAvailability = async (req, res) => {
 
   try {
     const doctor = await prisma.doctor.findFirst({
-      where: { id: parsedId, status: "APPROVED" },
+      where: { id: parsedId, status: "APPROVED", clinic: bookableClinicWhere() },
       select: {
         appointmentDuration: true,
         availability: {

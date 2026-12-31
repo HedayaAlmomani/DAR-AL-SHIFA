@@ -16,6 +16,14 @@ Patients browse every clinic at `http://localhost:5173/clinics`; each clinic has
 | Irbid Specialty Clinics | Irbid | http://localhost:5173/clinics/irbid-specialty |
 | Zarqa Women & Children Clinic | Zarqa | http://localhost:5173/clinics/zarqa-women-children |
 
+## Subscriptions (relative to the day the seed ran)
+
+| Clinic | Plan | State |
+| --- | --- | --- |
+| Amman Family Health Center | Professional | Paid monthly, renews in 20 days |
+| Irbid Specialty Clinics | Enterprise | Paid yearly, renews in 305 days; custom limit of 8 doctors |
+| Zarqa Women & Children Clinic | Professional | Free trial, ends in 9 days; asked to pay yearly |
+
 ## Clinic admins (each sees only their own clinic)
 
 | Clinic | Admin | Email | Password |

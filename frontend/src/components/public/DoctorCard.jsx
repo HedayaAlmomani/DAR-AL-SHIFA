@@ -8,6 +8,7 @@ import RatingStars from './RatingStars';
 import SpecialtyBadge from './SpecialtyBadge';
 import { experienceYears } from './specialties';
 import { clinicPath, useClinicText } from './clinicText';
+import { cityLabel } from './cities';
 import './public.css';
 
 /**
@@ -43,7 +44,10 @@ export default function DoctorCard({ doctor, onBook, bookLabel, compact = false,
         {showClinic && doctor.clinic?.slug && (
           <Link to={clinicPath(doctor.clinic)} className="pub-doc-card__clinic">
             <MedicineBoxOutlined aria-hidden="true" />
-            <span>{clinicText(doctor.clinic)}</span>
+            <span>
+              {clinicText(doctor.clinic)}
+              {doctor.clinic.city && <span className="pub-doc-card__city"> · {cityLabel(t, doctor.clinic.city)}</span>}
+            </span>
           </Link>
         )}
 

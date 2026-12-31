@@ -1,9 +1,17 @@
 import prisma from "./prisma.js";
+import { bookableClinicWhere } from "./subscription.js";
 
 // What makes a doctor visible to the public: an approved account with an
 // approved profile. Shared by /api/doctors and /api/clinics so both list the
 // same people.
 export const LISTED_DOCTOR = { status: "APPROVED", profileStatus: "APPROVED" };
+
+// A listed doctor whose clinic patients can book right now (clinic approved,
+// trial or subscription running). Built per request because it depends on the time.
+export const listedDoctorWhere = (now = new Date(), clinicExtra = {}) => ({
+  ...LISTED_DOCTOR,
+  clinic: { ...clinicExtra, ...bookableClinicWhere(now) },
+});
 
 // Clinic fields that are safe to show to anyone.
 export const PUBLIC_CLINIC_SELECT = {
@@ -14,7 +22,6 @@ export const PUBLIC_CLINIC_SELECT = {
   description:   true,
   descriptionAr: true,
   city:          true,
-  cityAr:        true,
   address:       true,
   addressAr:     true,
   phone:         true,
@@ -22,7 +29,7 @@ export const PUBLIC_CLINIC_SELECT = {
 };
 
 // The short clinic label attached to every public doctor.
-export const CLINIC_LABEL_SELECT = { id: true, slug: true, name: true, nameAr: true, city: true, cityAr: true };
+export const CLINIC_LABEL_SELECT = { id: true, slug: true, name: true, nameAr: true, city: true };
 
 // Doctor fields shown on public cards (lists).
 export const PUBLIC_DOCTOR_SELECT = {

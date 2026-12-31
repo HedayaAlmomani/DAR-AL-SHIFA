@@ -3,6 +3,9 @@ import { configure, fireEvent, screen, waitFor } from '@testing-library/react';
 import DoctorRegistrationPage from '../../pages/auth/DoctorRegistrationPage';
 import { renderWithProviders } from '../renderWithProviders';
 import { authApi } from '../../services/auth';
+import { specialtiesApi } from '../../services/specialties';
+import { TEST_SPECIALTIES } from '../specialtiesFixture';
+import { subscriptionsApi } from '../../services/subscriptions';
 
 // Shared CI machines can be slow: give async queries more room than the 1s default.
 configure({ asyncUtilTimeout: 5000 });
@@ -10,6 +13,21 @@ configure({ asyncUtilTimeout: 5000 });
 vi.mock('../../services/auth', async (importOriginal) => ({
   ...(await importOriginal()),
   authApi: { registerDoctor: vi.fn() },
+}));
+
+// The clinic picker lists the public clinics.
+vi.mock('../../services/clinics', async (importOriginal) => ({
+  ...(await importOriginal()),
+  clinicsApi: {
+    list: vi.fn(async () => ({
+      success: true,
+      clinics: [
+        { id: 2, slug: 'irbid-specialty', name: 'Irbid Specialty Clinics', nameAr: 'عيادات إربد التخصصية', city: 'Irbid' },
+        { id: 3, slug: 'zarqa-women-children', name: 'Zarqa Women & Children Clinic', nameAr: null, city: 'Zarqa' },
+      ],
+    })),
+    get: vi.fn(),
+  },
 }));
 
 const navigateSpy = vi.fn();
@@ -28,8 +46,11 @@ vi.mock('react-router-dom', async (importOriginal) => {
 });
 
 const change = (label, value) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+// The list is long: type to narrow it, then pick.
 const pickSpecialisation = async (name) => {
-  fireEvent.mouseDown(screen.getByLabelText('Specialisation'));
+  const select = screen.getByLabelText('Specialisation');
+  fireEvent.mouseDown(select);
+  fireEvent.change(select, { target: { value: name } });
   fireEvent.click(await screen.findByTitle(name));
 };
 const fillValid = async () => {
@@ -51,10 +72,15 @@ describe('DoctorRegistrationPage', () => {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
     expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login');
-    fireEvent.mouseDown(screen.getByLabelText('Specialisation'));
-    for (const s of ['Cardiology', 'Dermatology', 'Neurology', 'Pediatrics', 'General Practice', 'Orthopedics', 'Psychiatry']) {
+    // The specialities come from the API (GET /specialties), alphabetically, and can be searched.
+    const select = screen.getByLabelText('Specialisation');
+    fireEvent.mouseDown(select);
+    for (const s of ['Anesthesiology', 'Cardiology', 'Dermatology', 'ENT', 'General Practice']) {
       expect(await screen.findByTitle(s)).toBeInTheDocument();
     }
+    fireEvent.change(select, { target: { value: 'Pedia' } });
+    expect(await screen.findByTitle('Pediatrics')).toBeInTheDocument();
+    expect(screen.queryByTitle('Cardiology')).toBeNull();
   });
 
   it('validates every field in the same way as the old page and the backend', async () => {
@@ -96,13 +122,38 @@ describe('DoctorRegistrationPage', () => {
         specialisation: 'Cardiology',
       })
     );
-    expect(await screen.findByText('Application submitted', { selector: 'h3' })).toBeInTheDocument();
+    expect(await screen.findByText('Application submitted', { selector: 'h2' })).toBeInTheDocument();
     expect(screen.getByText('Registration successful! Your account is pending approval.')).toBeInTheDocument();
     expect(screen.getByText(/Ann Perera \(ann@clinic\.com\)/)).toBeInTheDocument();
     expect(localStorage.getItem('rememberedEmail')).toBe('ann@clinic.com');
 
     fireEvent.click(screen.getByRole('button', { name: 'Go to login' }));
     expect(navigateSpy).toHaveBeenCalledWith('/login', { state: { role: 'doctor', email: 'ann@clinic.com' } });
+  });
+
+  it('applies to the clinic chosen in the picker', async () => {
+    authApi.registerDoctor.mockResolvedValueOnce({ success: true, doctor: { id: 9, firstName: 'Ann', lastName: 'Perera', email: 'ann@clinic.com' } });
+    renderWithProviders(<DoctorRegistrationPage />, { route: '/doctor/register' });
+    await fillValid();
+    const clinic = screen.getByLabelText(/^Clinic/);
+    fireEvent.mouseDown(clinic);
+    fireEvent.click(await screen.findByTitle('Zarqa Women & Children Clinic · Zarqa'));
+    submit();
+    await waitFor(() => expect(authApi.registerDoctor).toHaveBeenCalledTimes(1));
+    expect(authApi.registerDoctor.mock.calls[0][0].clinicSlug).toBe('zarqa-women-children');
+  });
+
+  it("joins the clinic from its admin's link, even one not listed yet", async () => {
+    subscriptionsApi.joinableClinic.mockResolvedValueOnce({ success: true, clinic: { id: 9, slug: 'al-noor', name: 'Al Noor Clinic', nameAr: null, city: 'Irbid' } });
+    authApi.registerDoctor.mockResolvedValueOnce({ success: true, doctor: { id: 9, firstName: 'Ann', lastName: 'Perera', email: 'ann@clinic.com' } });
+    renderWithProviders(<DoctorRegistrationPage />, { route: '/doctor/register?clinic=Al-Noor', path: '/doctor/register' });
+    expect(await screen.findByText(/You're applying to join Al Noor Clinic \(Irbid\)/)).toBeInTheDocument();
+    expect(subscriptionsApi.joinableClinic).toHaveBeenCalledWith('al-noor');
+    expect(screen.queryByLabelText(/^Clinic/)).not.toBeInTheDocument();
+    await fillValid();
+    submit();
+    await waitFor(() => expect(authApi.registerDoctor).toHaveBeenCalledTimes(1));
+    expect(authApi.registerDoctor.mock.calls[0][0].clinicSlug).toBe('al-noor');
   });
 
   it('keeps the form and shows the server error when registration fails', async () => {
@@ -114,5 +165,19 @@ describe('DoctorRegistrationPage', () => {
     submit();
     expect((await screen.findAllByText('Email already exists')).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Sign Up' })).toBeInTheDocument();
+  });
+
+  it('offers a speciality an admin added and sends its English name', async () => {
+    specialtiesApi.list.mockResolvedValueOnce({ success: true, specialties: [...TEST_SPECIALTIES, { id: 16, name: 'Endocrinology', nameAr: 'الغدد الصماء', doctorCount: 0 }] });
+    authApi.registerDoctor.mockResolvedValue({ success: true, doctor: { firstName: 'Ann', lastName: 'Perera', email: 'ann@clinic.com' } });
+    renderWithProviders(<DoctorRegistrationPage />, { route: '/doctor/register' });
+    change('First Name', 'Ann');
+    change('Last Name', 'Perera');
+    change('Phone Number', '0771234567');
+    change('Email Address', 'ann@clinic.com');
+    change('Password', 'Doctor1234');
+    await pickSpecialisation('Endocrinology');
+    submit();
+    await waitFor(() => expect(authApi.registerDoctor).toHaveBeenCalledWith(expect.objectContaining({ specialisation: 'Endocrinology' })));
   });
 });

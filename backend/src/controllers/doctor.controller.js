@@ -4,6 +4,7 @@ import prisma from "../lib/prisma.js";
 import { paymentMethod } from "../lib/noShows.js";
 import { validationResult } from "express-validator";
 import { resolveSignupClinic } from "../lib/tenant.js";
+import { findSpecialty, unknownSpecialtyResponse } from "../lib/specialties.js";
 
 const INVALID_CREDENTIALS_RESPONSE = {
   success: false,
@@ -29,6 +30,10 @@ export const registerDoctor = async (req, res) => {
       return res.status(400).json({ success: false, message: "Invalid or unknown clinic" });
     }
 
+    // The speciality must be one admins have added (stored with its exact name).
+    const specialty = await findSpecialty(specialisation);
+    if (!specialty) return res.status(400).json(unknownSpecialtyResponse);
+
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const doctor = await prisma.doctor.create({
@@ -39,7 +44,7 @@ export const registerDoctor = async (req, res) => {
         email,
         password: hashedPassword,
         phone,
-        specialisation,
+        specialisation: specialty.name,
         status: "PENDING"
       }
     });

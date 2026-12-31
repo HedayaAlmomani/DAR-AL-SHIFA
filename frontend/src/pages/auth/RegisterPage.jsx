@@ -1,9 +1,10 @@
 import { useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { Alert, App, Button, Checkbox, Col, Form, Input, Row } from 'antd';
-import { LockOutlined, MailOutlined, UserAddOutlined, UserOutlined } from '@ant-design/icons';
+import { Alert, App, Checkbox, Col, Form, Input, Row } from 'antd';
+import { LockOutlined, MailOutlined, UserOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import AuthShell from '../../components/layouts/AuthShell';
+import AuthSubmitButton from '../../components/auth/AuthSubmitButton';
 import RouterLink from '../../components/auth/RouterLink';
 import PhoneField from '../../components/auth/PhoneField';
 import PasswordStrength from '../../components/auth/PasswordStrength';
@@ -49,13 +50,14 @@ export default function RegisterPage() {
   return (
     <AuthShell
       width={520}
-      icon={<UserAddOutlined />}
       title={t('auth.register.title')}
-      subtitle={
+      subtitle={t('auth.register.subtitle')}
+      prompt={<>{t('auth.register.haveAccount')} <RouterLink to="/login">{t('auth.register.login')}</RouterLink></>}
+      more={
         <>
-          {t('auth.register.haveAccount')} <RouterLink to="/login">{t('auth.register.login')}</RouterLink>
-          {' · '}
           <RouterLink to="/doctor/register">{t('auth.register.asDoctor')}</RouterLink>
+          <span className="login-sep" aria-hidden="true">·</span>
+          <RouterLink to="/register/clinic">{t('auth.register.asClinic')}</RouterLink>
         </>
       }
     >
@@ -122,12 +124,12 @@ export default function RegisterPage() {
         </Form.Item>
 
         {register.isError && (
-          <Alert type="error" showIcon title={getErrorMessage(register.error, t('auth.register.failed'))} style={{ marginBottom: 16 }} />
+          <Alert type="error" showIcon title={getErrorMessage(register.error, t('auth.register.failed'))} className="login-card__error" />
         )}
 
-        <Button type="primary" htmlType="submit" size="large" block loading={register.isPending}>
+        <AuthSubmitButton htmlType="submit" loading={register.isPending}>
           {t('auth.register.submit')}
-        </Button>
+        </AuthSubmitButton>
       </Form>
     </AuthShell>
   );

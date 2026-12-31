@@ -28,7 +28,15 @@ const router = express.Router();
  *         schema:
  *           type: string
  *         description: Only doctors of the clinic with this slug
+ *       - in: query
+ *         name: city
+ *         schema:
+ *           type: string
+ *           example: Amman
+ *         description: Only doctors whose clinic is in this Jordanian city (see src/lib/jordanCities.js). Combines with clinic and specialisation.
  *     responses:
+ *       400:
+ *         description: Unknown city
  *       200:
  *         description: List of approved doctors
  *         content:
@@ -59,7 +67,7 @@ const router = express.Router();
  *                         type: string
  *                       clinic:
  *                         type: object
- *                         description: id, slug, name, nameAr, city, cityAr
+ *                         description: id, slug, name, nameAr, city
  */
 router.get("/", getApprovedDoctors);
 

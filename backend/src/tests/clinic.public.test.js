@@ -1,11 +1,13 @@
 // Public clinic directory: GET /api/clinics, GET /api/clinics/:slug and the
-// ?clinic= filter on GET /api/doctors. Only active clinics and approved
-// doctors may appear, and nothing private (passwords, admin data) may leak.
+// ?city= / ?clinic= / ?specialisation= filters on GET /api/doctors. Only
+// active clinics and approved doctors may appear, and nothing private
+// (passwords, admin data) may leak.
 import request from "supertest";
 import bcrypt  from "bcryptjs";
 import app     from "../app.js";
 import prisma  from "../lib/prisma.js";
 import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
+import { subscribeClinics } from "./test-setup.js";
 
 const SUFFIX = `${Date.now()}`;
 const slugOf = (tag) => `pubclinic-${tag}-${SUFFIX}`;
@@ -39,14 +41,16 @@ beforeAll(async () => {
       nameAr: "عيادة تجريبية",
       slug: slugOf("active"),
       city: "Amman",
-      cityAr: "عمّان",
       description: "A test clinic.",
       phone: "+962 6 000 0000",
     },
   });
-  const suspended = await prisma.clinic.create({ data: { name: "Pub Suspended Clinic", slug: slugOf("suspended"), status: "SUSPENDED" } });
-  const empty = await prisma.clinic.create({ data: { name: "Pub Empty Clinic", slug: slugOf("empty") } });
-  ids.clinics.push(active.id, suspended.id, empty.id);
+  const suspended = await prisma.clinic.create({ data: { name: "Pub Suspended Clinic", slug: slugOf("suspended"), status: "SUSPENDED", city: "Amman" } });
+  const empty = await prisma.clinic.create({ data: { name: "Pub Empty Clinic", slug: slugOf("empty"), city: "Amman" } });
+  // A second active clinic in another city, for the combined filters.
+  const aqaba = await prisma.clinic.create({ data: { name: "Pub Aqaba Clinic", slug: slugOf("aqaba"), city: "Aqaba" } });
+  ids.clinics.push(active.id, suspended.id, empty.id, aqaba.id);
+  await subscribeClinics(...ids.clinics);
 
   doctors.cardio = await makeDoctor(active.id, "Cardio", "Cardiology");
   doctors.derm = await makeDoctor(active.id, "Derm", "Dermatology");
@@ -55,6 +59,8 @@ beforeAll(async () => {
   doctors.suspendedClinic = await makeDoctor(suspended.id, "Hidden", "Cardiology");
   // The empty clinic only has an unapproved doctor, so it must not be listed.
   await makeDoctor(empty.id, "Unapproved", "Cardiology", { status: "PENDING" });
+  doctors.aqabaCardio = await makeDoctor(aqaba.id, "AqabaCardio", "Cardiology");
+  doctors.aqabaEnt = await makeDoctor(aqaba.id, "AqabaEnt", "ENT");
 
   // Reviews: 5 and 4 for listed doctors, 1 for the unapproved doctor (must not count).
   const hashed = await bcrypt.hash("Test@1234", 4);
@@ -92,13 +98,13 @@ describe("GET /api/clinics", () => {
       name: "Pub Active Clinic",
       nameAr: "عيادة تجريبية",
       city: "Amman",
-      cityAr: "عمّان",
       doctorCount: 2,
       specialisations: ["Cardiology", "Dermatology"],
       averageRating: 4.5,
       reviewCount: 2,
     });
     expect(clinic).not.toHaveProperty("status");
+    expect(clinic).not.toHaveProperty("cityAr");
     expect(clinic).not.toHaveProperty("doctors");
   });
 });
@@ -156,7 +162,67 @@ describe("GET /api/doctors?clinic=", () => {
     const res = await request(app).get(`/api/doctors/${doctors.derm.id}`);
     expect(res.status).toBe(200);
     expect(res.body.doctor.clinic).toEqual({
-      id: ids.clinics[0], slug: slugOf("active"), name: "Pub Active Clinic", nameAr: "عيادة تجريبية", city: "Amman", cityAr: "عمّان",
+      id: ids.clinics[0], slug: slugOf("active"), name: "Pub Active Clinic", nameAr: "عيادة تجريبية", city: "Amman",
     });
+  });
+});
+
+describe("GET /api/doctors?city= (combined filters)", () => {
+  const ids_ = (res) => res.body.doctors.map((d) => d.id);
+  const mine = () => new Set(Object.values(doctors).map((d) => d.id));
+  const onlyMine = (res) => ids_(res).filter((id) => mine().has(id)).sort();
+
+  it("lists only doctors whose clinic is in that city", async () => {
+    const res = await request(app).get("/api/doctors?city=Aqaba");
+    expect(res.status).toBe(200);
+    expect(onlyMine(res)).toEqual([doctors.aqabaCardio.id, doctors.aqabaEnt.id].sort());
+    res.body.doctors.forEach((d) => expect(d.clinic.city).toBe("Aqaba"));
+  });
+
+  it("matches the city in any letter case and ignores spaces around it", async () => {
+    const res = await request(app).get(`/api/doctors?city=${encodeURIComponent("  aQaBa ")}`);
+    expect(res.status).toBe(200);
+    expect(onlyMine(res)).toEqual([doctors.aqabaCardio.id, doctors.aqabaEnt.id].sort());
+  });
+
+  it("combines city and speciality", async () => {
+    const res = await request(app).get("/api/doctors?city=Aqaba&specialisation=Cardiology");
+    expect(onlyMine(res)).toEqual([doctors.aqabaCardio.id]);
+    const amman = await request(app).get("/api/doctors?city=Amman&specialisation=Cardiology");
+    expect(onlyMine(amman)).toEqual([doctors.cardio.id]);
+  });
+
+  it("combines city, clinic and speciality", async () => {
+    const res = await request(app).get(`/api/doctors?city=Amman&clinic=${slugOf("active")}&specialisation=Dermatology`);
+    expect(onlyMine(res)).toEqual([doctors.derm.id]);
+  });
+
+  it("returns nothing when the clinic is not in the chosen city", async () => {
+    const res = await request(app).get(`/api/doctors?city=Aqaba&clinic=${slugOf("active")}`);
+    expect(res.status).toBe(200);
+    expect(res.body.doctors).toEqual([]);
+  });
+
+  it("never lists doctors of a suspended clinic when filtering by city", async () => {
+    const res = await request(app).get("/api/doctors?city=Amman");
+    expect(ids_(res)).not.toContain(doctors.suspendedClinic.id);
+  });
+
+  it("rejects a city that is not in the list", async () => {
+    const res = await request(app).get("/api/doctors?city=Atlantis");
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe("Unknown city");
+  });
+
+  it("ignores an empty city", async () => {
+    const res = await request(app).get("/api/doctors?city=");
+    expect(res.status).toBe(200);
+    expect(ids_(res)).toEqual(expect.arrayContaining([doctors.cardio.id, doctors.aqabaEnt.id]));
+  });
+});
+
+describe("Clinic.city", () => {
+  it("is required for every clinic", async () => {
+    await expect(prisma.clinic.create({ data: { name: "No City", slug: slugOf("nocity") } })).rejects.toThrow();
   });
 });

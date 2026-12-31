@@ -1,7 +1,9 @@
 import prisma from "../lib/prisma.js";
 import { validationResult } from "express-validator";
 import { getDoctorRatingSummary } from "./review.controller.js";
-import { CLINIC_LABEL_SELECT, LISTED_DOCTOR, PUBLIC_DOCTOR_SELECT, withRatings } from "../lib/publicDirectory.js";
+import { CLINIC_LABEL_SELECT, PUBLIC_DOCTOR_SELECT, listedDoctorWhere, withRatings } from "../lib/publicDirectory.js";
+import { normaliseCity } from "../lib/jordanCities.js";
+import { findSpecialty, unknownSpecialtyResponse } from "../lib/specialties.js";
 
 // GET /api/doctor/profile
 export const getProfile = async (req, res) => {
@@ -85,6 +87,14 @@ export const updateProfile = async (req, res) => {
     const nextProfileStatus =
       doctor.profileStatus === "APPROVED" ? "APPROVED" : "PENDING_REVIEW";
 
+    // The speciality must be one admins have added (stored with its exact name).
+    let specialtyName;
+    if (specialisation !== undefined) {
+      const specialty = await findSpecialty(specialisation);
+      if (!specialty) return res.status(400).json(unknownSpecialtyResponse);
+      specialtyName = specialty.name;
+    }
+
     const updatedDoctor = await prisma.doctor.update({
       where: { id: req.user.id },
       data: {
@@ -93,7 +103,7 @@ export const updateProfile = async (req, res) => {
         ...(qualifications  !== undefined && { qualifications }),
         ...(experience      !== undefined && { experience }),
         ...(consultationFee !== undefined && { consultationFee: parseFloat(consultationFee) }),
-        ...(specialisation  !== undefined && { specialisation }),
+        ...(specialtyName   !== undefined && { specialisation: specialtyName }),
         profileStatus: nextProfileStatus,
       },
       select: {
@@ -138,11 +148,8 @@ export const getPublicDoctorProfile = async (req, res) => {
 
   try {
     const doctor = await prisma.doctor.findFirst({
-      where: {
-        id:            parsedId,
-        status:        "APPROVED",
-        profileStatus: "APPROVED",   // ← NEW
-      },
+      // Approved account and profile, in a clinic patients can book right now.
+      where: { id: parsedId, ...listedDoctorWhere() },
       select: {
         id:             true,
         firstName:      true,
@@ -172,16 +179,31 @@ export const getPublicDoctorProfile = async (req, res) => {
 };
 
 // GET /api/doctors (public - list approved doctors)
-// ?clinic=<slug> narrows the list to one active clinic.
+// Filters combine (AND): ?city=<Jordanian city> &clinic=<slug> &specialisation=<name> &search=<name>.
+// Only doctors of clinics patients can book right now (approved clinic with a
+// running trial or subscription) are listed.
 export const getApprovedDoctors = async (req, res) => {
-  const { search, specialisation, clinic } = req.query;
+  const text = (v) => (typeof v === "string" ? v.trim() : "");
+  const search = text(req.query.search);
+  const specialisation = text(req.query.specialisation);
+  const clinic = text(req.query.clinic).toLowerCase();
+  const cityParam = text(req.query.city);
+  const city = cityParam ? normaliseCity(cityParam) : null;
+
+  if (cityParam && !city) {
+    return res.status(400).json({ success: false, message: "Unknown city" });
+  }
+
+  const clinicWhere = {
+    ...(clinic && { slug: clinic }),
+    ...(city && { city }),
+  };
 
   try {
     const doctors = await prisma.doctor.findMany({
       where: {
-        ...LISTED_DOCTOR,
+        ...listedDoctorWhere(new Date(), clinicWhere),
         ...(specialisation && { specialisation }),
-        ...(typeof clinic === "string" && clinic && { clinic: { slug: clinic.toLowerCase(), status: "ACTIVE" } }),
         ...(search && {
           OR: [
             { firstName: { contains: search, mode: "insensitive" } },

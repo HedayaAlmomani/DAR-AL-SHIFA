@@ -1,9 +1,10 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { Alert, Button, Form, Input } from 'antd';
-import { LockOutlined, SafetyOutlined } from '@ant-design/icons';
+import { LockOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import AuthShell from '../../components/layouts/AuthShell';
+import AuthSubmitButton from '../../components/auth/AuthSubmitButton';
 import RouterLink from '../../components/auth/RouterLink';
 import PasswordStrength from '../../components/auth/PasswordStrength';
 import { PASSWORD_MIN } from '../../components/auth/authUtils';
@@ -44,7 +45,6 @@ export default function ResetPasswordPage() {
 
   return (
     <AuthShell
-      icon={<SafetyOutlined />}
       title={t('auth.reset.title')}
       subtitle={t('auth.reset.subtitle')}
       footer={<RouterLink to="/login">{t('auth.reset.backToLogin')}</RouterLink>}
@@ -86,9 +86,9 @@ export default function ResetPasswordPage() {
           <Alert type="error" showIcon title={getErrorMessage(reset.error, t('auth.reset.failed'))} style={{ marginBottom: 16 }} />
         )}
 
-        <Button type="primary" htmlType="submit" size="large" block loading={reset.isPending}>
+        <AuthSubmitButton htmlType="submit" loading={reset.isPending}>
           {reset.isPending ? t('auth.reset.submitting') : t('auth.reset.submit')}
-        </Button>
+        </AuthSubmitButton>
       </Form>
     </AuthShell>
   );

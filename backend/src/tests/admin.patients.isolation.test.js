@@ -7,6 +7,7 @@ import jwt     from "jsonwebtoken";
 import app     from "../app.js";
 import prisma  from "../lib/prisma.js";
 import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
+import { subscribeClinics } from "./test-setup.js";
 
 const SUFFIX = `${Date.now()}`;
 const sign = (id, email, role) => jwt.sign({ id, email, role }, process.env.JWT_SECRET, { expiresIn: "1h" });
@@ -18,7 +19,8 @@ let adminToken;
 let superToken;
 
 const makeClinicWithPatient = async (tag, hashed) => {
-  const clinic = await prisma.clinic.create({ data: { name: `Isolation ${tag}`, slug: `iso-${tag}-${SUFFIX}` } });
+  const clinic = await prisma.clinic.create({ data: { name: `Isolation ${tag}`, slug: `iso-${tag}-${SUFFIX}`, city: "Amman" } });
+  await subscribeClinics(clinic.id);
   const doctor = await prisma.doctor.create({
     data: {
       clinicId: clinic.id, firstName: "Iso", lastName: tag, email: `iso_doc_${tag}_${SUFFIX}@gmail.com`,

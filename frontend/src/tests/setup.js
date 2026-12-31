@@ -6,6 +6,55 @@ import '../i18n/config';
 // The machine runs many test files in parallel; give async queries room.
 configure({ asyncUtilTimeout: 5000 });
 
+// Pages load the speciality list from the API; tests get the default list instead of
+// reaching a real backend. A test can change what these return with vi.mocked(...).
+vi.mock('../services/specialties', async (importOriginal) => {
+  const actual = await importOriginal();
+  const { TEST_SPECIALTIES } = await import('./specialtiesFixture');
+  const list = async () => ({ success: true, specialties: TEST_SPECIALTIES });
+  return {
+    ...actual,
+    specialtiesApi: {
+      list: vi.fn(list),
+      adminList: vi.fn(list),
+      create: vi.fn(),
+      update: vi.fn(),
+      remove: vi.fn(),
+    },
+  };
+});
+
+// Plans, subscriptions and the clinic access check, likewise. By default a clinic
+// has full access, so dashboard pages show no subscription notice.
+vi.mock('../services/subscriptions', async (importOriginal) => {
+  const actual = await importOriginal();
+  const { FULL_ACCESS, TEST_PLANS } = await import('./subscriptionsFixture');
+  return {
+    ...actual,
+    subscriptionsApi: {
+      plans: vi.fn(async () => ({ success: true, trialDays: 14, plans: TEST_PLANS })),
+      registerClinic: vi.fn(),
+      joinableClinic: vi.fn(),
+      clinicAccess: vi.fn(async () => FULL_ACCESS),
+      mine: vi.fn(),
+      changeTrialPlan: vi.fn(),
+      request: vi.fn(),
+      withdrawRequest: vi.fn(),
+    },
+    platformApi: {
+      plans: vi.fn(),
+      createPlan: vi.fn(),
+      updatePlan: vi.fn(),
+      deletePlan: vi.fn(),
+      clinics: vi.fn(),
+      clinic: vi.fn(),
+      setClinicStatus: vi.fn(),
+      updateSubscription: vi.fn(),
+      activate: vi.fn(),
+    },
+  };
+});
+
 afterEach(() => {
   cleanup();
   localStorage.clear();

@@ -55,11 +55,12 @@ describe('HomePage', () => {
     expect(screen.getByLabelText('Find General Practice doctors')).toHaveAttribute('href', '/doctors?specialisation=General+Practice');
   });
 
-  it('See All Specialities reveals the other specialities and Show Less hides them', () => {
+  it('See All Specialities reveals the other specialities and Show Less hides them', async () => {
     renderPage();
     expect(screen.queryByText('Oncology')).toBeNull();
     fireEvent.click(screen.getByText('See All Specialities'));
-    expect(screen.getByText('Oncology').closest('a')).toHaveAttribute('href', '/doctors?specialisation=Oncology');
+    // The list comes from the API (GET /specialties).
+    expect((await screen.findByText('Oncology')).closest('a')).toHaveAttribute('href', '/doctors?specialisation=Oncology');
     fireEvent.click(screen.getByText('Show Less'));
     expect(screen.queryByText('Oncology')).toBeNull();
   });

@@ -1,4 +1,5 @@
 import Groq from "groq-sdk";
+import prisma from "../lib/prisma.js";
 
 // Fix: lazy initialization — don't crash if key missing at startup
 let groqClient = null;
@@ -13,12 +14,11 @@ const getGroqClient = () => {
   return groqClient;
 };
 
-const SPECIALISATIONS = [
-  "General Surgery", "Cardiology", "Dermatology", "Neurology",
-  "Orthopedics", "Pediatrics", "Psychiatry", "Ophthalmology",
-  "ENT", "Gynecology", "Urology", "Oncology", "Radiology",
-  "Anesthesiology", "General Practice",
-];
+const FALLBACK_SPECIALISATION = "General Practice";
+
+// The specialities admins manage (Admin -> Specialities); the AI must answer with one of them.
+const loadSpecialisations = async () =>
+  (await prisma.specialty.findMany({ select: { name: true }, orderBy: { name: "asc" } })).map((s) => s.name);
 
 // POST /api/symptom-checker
 export const analyseSymptoms = async (req, res) => {
@@ -40,6 +40,7 @@ export const analyseSymptoms = async (req, res) => {
 
   try {
     const groq = getGroqClient();
+    const specialisations = await loadSpecialisations();
 
     const completion = await groq.chat.completions.create({
       model:    "openai/gpt-oss-120b",
@@ -48,7 +49,7 @@ export const analyseSymptoms = async (req, res) => {
           role:    "system",
           content: `You are a medical AI assistant. Always respond with valid JSON only. No markdown, no backticks, no explanation. Use exactly this structure:
 {
-  "specialisation": "one of: General Surgery, Cardiology, Dermatology, Neurology, Orthopedics, Pediatrics, Psychiatry, Ophthalmology, ENT, Gynecology, Urology, Oncology, Radiology, Anesthesiology, General Practice",
+  "specialisation": "one of: ${specialisations.join(", ")}",
   "confidence": "87%",
   "urgency": "one of: Low, Medium, High, Emergency",
   "possibleConditions": ["condition1", "condition2", "condition3"],
@@ -81,8 +82,10 @@ export const analyseSymptoms = async (req, res) => {
 
     const parsed = JSON.parse(content);
 
-    if (!SPECIALISATIONS.includes(parsed.specialisation)) {
-      parsed.specialisation = "General Practice";
+    if (!specialisations.includes(parsed.specialisation)) {
+      parsed.specialisation = specialisations.includes(FALLBACK_SPECIALISATION)
+        ? FALLBACK_SPECIALISATION
+        : (specialisations[0] ?? FALLBACK_SPECIALISATION);
     }
 
     return res.status(200).json({

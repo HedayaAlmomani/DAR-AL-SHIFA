@@ -1,6 +1,8 @@
-/* Split-screen login (design reference: "MediCare Split-Screen Login Mockup").
+/* Split-screen layout shared by every sign-in, sign-up and password page (AuthShell),
+   following the design of the patient and doctor login.
    Colours come from the theme variables, so custom brand colours, dark mode and RTL keep working.
-   Sized so the whole page fits a desktop screen (about 620px of height or more) without scrolling. */
+   Sized so the login page fits a desktop screen (about 620px of height or more) without scrolling;
+   longer forms scroll. */
 
 .login-split {
   --login-on-primary: var(--ant-color-text-light-solid, #fff);
@@ -113,6 +115,10 @@
 .login-split__center { flex: 1; display: flex; align-items: center; justify-content: center; padding: 6px 0; }
 .login-split__card-wrap { width: 100%; max-width: 440px; }
 
+/* Wide forms (the clinic plan picker) take more of the screen from the brand panel. */
+.login-split--wide { grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr); }
+.login-split--wide .login-split__img { width: min(48%, 340px); }
+
 .login-card.ant-card {
   border-radius: 22px;
   border: 1px solid var(--app-border);
@@ -121,6 +127,30 @@
 .login-card.ant-card .ant-card-body { padding: 24px 32px 20px; }
 .login-card__brand { display: flex; justify-content: center; margin-bottom: 8px; }
 .login-card__brand .app-logo__text { font-size: 22px; }
+/* Status icon on "done" screens (link sent, password updated, application submitted). */
+.login-card__icon {
+  width: 56px;
+  height: 56px;
+  margin: 4px auto 12px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+  color: var(--app-primary);
+  background: color-mix(in srgb, var(--app-primary) 10%, transparent);
+  overflow: hidden;
+}
+.login-card__eyebrow {
+  display: block;
+  text-align: center;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--app-primary);
+}
+[dir='rtl'] .login-card__eyebrow { letter-spacing: 0; }
 .login-card .login-card__title.ant-typography { text-align: center; margin: 0 0 2px; font-size: 24px; line-height: 1.25; font-weight: 800; }
 .login-card__subtitle { text-align: center; color: var(--app-text-secondary); font-size: 13.5px; margin: 0 0 14px; }
 .login-card .login-card__notice { margin-bottom: 12px; }
@@ -144,9 +174,18 @@
   white-space: nowrap;
 }
 .login-card .login-form .ant-form-item { margin-bottom: 12px; }
-.login-card .login-form .ant-input-affix-wrapper-lg { border-radius: 11px; padding-block: 7px; padding-inline: 13px; font-size: 15px; }
-.login-card .login-form .ant-input-affix-wrapper-lg .ant-input { font-size: 15px; }
-.login-card .login-form .ant-input-affix-wrapper-lg .ant-input-prefix { margin-inline-end: 10px; font-size: 16px; color: var(--app-text-secondary); }
+
+/* Every form in the card: the same rounded, roomy fields as the login. Fields joined in a
+   compact group (the phone number) keep their joined corners. */
+.login-card .ant-input-affix-wrapper-lg,
+.login-card .ant-input.ant-input-lg { padding-block: 7px; padding-inline: 13px; font-size: 15px; }
+.login-card .ant-input-affix-wrapper-lg:not(.ant-input-compact-item),
+.login-card .ant-input.ant-input-lg:not(.ant-input-compact-item) { border-radius: 11px; }
+.login-card .ant-input-affix-wrapper-lg .ant-input { font-size: 15px; padding: 0; }
+.login-card .ant-input-affix-wrapper-lg .ant-input-prefix { margin-inline-end: 10px; font-size: 16px; color: var(--app-text-secondary); }
+.login-card .ant-select-lg:not(.ant-select-compact-item) { border-radius: 11px; }
+.login-card .ant-form-item-label > label { font-weight: 600; font-size: 13.5px; }
+.login-card .ant-btn-lg { height: 44px; border-radius: 12px; font-weight: 600; }
 .login-form__row { margin: 0 0 14px; font-size: 13.5px; }
 .login-form__row .ant-checkbox-label { font-size: 13.5px; }
 .login-card .login-card__error { margin-bottom: 12px; }
@@ -170,13 +209,19 @@
 .login-card .login-card__divider.ant-divider { margin: 12px 0 10px; }
 .login-card__doctor { text-align: center; margin: 0; font-size: 13px; color: var(--app-text-secondary); }
 .login-split__footer { text-align: center; margin-top: 10px; font-size: 12.5px; color: var(--app-text-secondary); }
-.login-split__footer-sep { margin-inline: 8px; opacity: 0.5; }
+.login-split__footer-sep, .login-sep { margin-inline: 8px; opacity: 0.5; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 1199px) {
   .login-split__brand { padding-inline: 40px 0; }
   .login-split__img { width: min(44%, 380px); }
   .login-split__main { padding-inline: 16px 28px; }
+}
+/* The plan picker needs the room: below this width it gets the whole screen. */
+@media (max-width: 1279px) {
+  .login-split--wide { grid-template-columns: 1fr; }
+  .login-split--wide .login-split__brand { display: none; }
+  .login-split--wide .login-split__main { padding-inline: 24px; }
 }
 /* Short desktop screens: the logo is already in the brand panel, so the card drops its copy
    and the brand panel tightens up, keeping everything on one screen. */

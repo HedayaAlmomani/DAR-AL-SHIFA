@@ -44,6 +44,16 @@ describe('AdminLoginPage', () => {
     expect(screen.getByRole('link', { name: /Patient & doctor login/ })).toHaveAttribute('href', '/login');
   });
 
+  it.each([
+    ['clinic', 'Clinic Admin Portal', "Sign in to manage your clinic's doctors, patients and subscription."],
+    ['platform', 'Super Admin Portal', 'Sign in to manage every clinic, plan and subscription.'],
+  ])('names the %s admin portal picked in the header chooser', (portal, eyebrow, subtitle) => {
+    renderWithProviders(<AdminLoginPage />, { route: '/admin/login', state: { portal } });
+    expect(screen.getByText(eyebrow)).toBeInTheDocument();
+    expect(screen.getByText(subtitle)).toBeInTheDocument();
+    expect(screen.queryByText('Admin Portal')).not.toBeInTheDocument();
+  });
+
   it('requires both fields', async () => {
     renderWithProviders(<AdminLoginPage />, { route: '/admin/login' });
     fireEvent.click(screen.getByRole('button', { name: 'Log in' }));

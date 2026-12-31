@@ -15,6 +15,7 @@ export const ROUTES = {
     { path: '/login', page: 'Login' },
     { path: '/register', page: 'Register' },
     { path: '/doctor/register', page: 'DoctorRegistration' },
+    { path: '/register/clinic', page: 'ClinicRegistration' },
     { path: '/admin/login', page: 'AdminLogin' },
     { path: '/forgot-password', page: 'ForgotPassword' },
     { path: '/forgot-password/sent', page: 'ResetLinkSent' },
@@ -47,6 +48,10 @@ export const ROUTES = {
     { path: '/admin/dashboard', page: 'AdminDashboard' },
     { path: '/admin/doctors', page: 'DoctorManagement' },
     { path: '/admin/patients', page: 'PatientManagement' },
+    { path: '/admin/specialties', page: 'SpecialtyManagement' },
+    { path: '/admin/subscription', page: 'Subscription' },
+    { path: '/admin/plans', page: 'PlanManagement' },
+    { path: '/admin/clinics', page: 'ClinicManagement' },
     { path: '/admin/audit-logs', page: 'AuditLogs' },
   ],
 };
