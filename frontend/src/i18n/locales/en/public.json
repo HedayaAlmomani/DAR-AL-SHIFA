@@ -34,6 +34,13 @@
     "viewProfile": "View profile",
     "viewProfileOf": "View the profile of {{name}}"
   },
+  "clinicCard": {
+    "doctors_one": "{{count}} doctor",
+    "doctors_other": "{{count}} doctors",
+    "moreSpecialties": "+{{count}} more",
+    "viewClinic": "View clinic",
+    "viewClinicOf": "View {{name}}"
+  },
   "doctorsSection": {
     "eyebrow": "Our doctors",
     "title": "Our Specialist Doctors",
@@ -227,6 +234,8 @@
     "sortDefault": "Default",
     "sortLow": "Price (Low to High)",
     "sortHigh": "Price (High to Low)",
+    "clinic": "Clinic",
+    "allClinics": "All clinics",
     "showing_one": "Showing <b>{{count}}</b> doctor for you",
     "showing_other": "Showing <b>{{count}}</b> doctors for you",
     "showResults_one": "Show {{count}} doctor",
@@ -237,6 +246,42 @@
     "emptyText": "Currently, there are no active doctors available. Please check later.",
     "emptyFiltered": "No doctors match your search. Try another name or specialty.",
     "clearFilters": "Clear all filters"
+  },
+  "clinics": {
+    "title": "Our Clinics",
+    "subtitle": "Choose a clinic near you, meet its specialists and book a visit with any of its doctors.",
+    "searchPlaceholder": "Search clinics by name, city or specialty",
+    "cityLabel": "City",
+    "allCities": "All cities",
+    "showing_one": "Showing <b>{{count}}</b> clinic",
+    "showing_other": "Showing <b>{{count}}</b> clinics",
+    "searchTag": "Search: {{value}}",
+    "loadFailed": "Failed to load clinics. Please try again.",
+    "emptyTitle": "No Clinics Available",
+    "emptyText": "No clinics are taking bookings right now. Please check back later.",
+    "emptyFiltered": "No clinics match your search. Try another name, city or specialty.",
+    "clearFilters": "Clear all filters"
+  },
+  "clinic": {
+    "title": "Clinic Details",
+    "eyebrow": "Medical clinic",
+    "loading": "Loading clinic...",
+    "notFoundTitle": "Clinic not found",
+    "notFoundText": "This clinic doesn't exist or isn't taking bookings right now.",
+    "loadFailed": "Failed to load this clinic. Please try again.",
+    "backToClinics": "Back to clinics",
+    "address": "Address",
+    "phone": "Phone",
+    "email": "Email",
+    "doctorsLabel": "Doctors",
+    "specialities": "Specialities",
+    "allSpecialities": "All specialities",
+    "doctorsEyebrow": "Our team",
+    "doctorsTitle": "Doctors at {{name}}",
+    "doctorsSubtitle": "Choose a doctor to see open times and book your visit.",
+    "noDoctors": "This clinic has no doctors taking bookings right now.",
+    "noDoctorsFiltered": "No doctors for this specialty at this clinic.",
+    "browseAllDoctors": "See all doctors"
   },
   "profile": {
     "title": "Doctor Profile",
@@ -249,6 +294,7 @@
     "verified": "Verified Profile",
     "qualifications": "Qualifications",
     "experience": "Experience",
+    "clinic": "Clinic",
     "yearsValue_one": "{{count}} year",
     "yearsValue_other": "{{count}} years",
     "fee": "Consultation Fee",

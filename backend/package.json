@@ -7,6 +7,8 @@
     "dev": "nodemon server.js",
     "start": "node server.js",
     "build": "echo build",
+    "seed:demo": "node prisma/seed-demo.js",
+    "demo:verify": "node scripts/verify-demo.js",
     "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js --forceExit --runInBand"
   },
   "jest": {

@@ -62,7 +62,9 @@ export default function PublicLayout({ contained = false }) {
   const { isRTL } = useLanguage();
   const screens = Grid.useBreakpoint();
   const [open, setOpen] = useState(false);
-  const isDesktop = !!screens.lg;
+  // The full menu needs ~1,100px (six links plus the account buttons); below
+  // that the header uses the menu drawer instead of wrapping.
+  const isDesktop = !!screens.xl;
 
   const authButtons = isAuthenticated ? (
     <>

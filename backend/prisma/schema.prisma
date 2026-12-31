@@ -34,6 +34,16 @@ model Clinic {
   name          String
   slug          String         @unique
   status        String         @default("ACTIVE") // ACTIVE | SUSPENDED
+  // Public profile (optional). *Ar = Arabic text; the UI falls back to English.
+  nameAr        String?
+  description   String?
+  descriptionAr String?
+  city          String?
+  cityAr        String?
+  address       String?
+  addressAr     String?
+  phone         String?
+  email         String?
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @default(now()) @updatedAt
   doctors       Doctor[]

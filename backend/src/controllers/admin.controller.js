@@ -282,16 +282,22 @@ export const updateDoctorProfileStatus = async (req, res) => {
 // GET /api/admin/patients
 export const getPatients = async (req, res) => {
   const { search = "" } = req.query;
+  // Patients are global accounts: a clinic admin sees only those with an
+  // appointment in their clinic; a super-admin sees everyone (or ?clinicId=).
+  const clinicId = tenantWhere(req).clinicId;
 
   try {
     const patients = await prisma.patient.findMany({
-      where: search ? {
-        OR: [
-          { firstName: { contains: search, mode: "insensitive" } },
-          { lastName:  { contains: search, mode: "insensitive" } },
-          { email:     { contains: search, mode: "insensitive" } },
-        ],
-      } : undefined,
+      where: {
+        ...(search && {
+          OR: [
+            { firstName: { contains: search, mode: "insensitive" } },
+            { lastName:  { contains: search, mode: "insensitive" } },
+            { email:     { contains: search, mode: "insensitive" } },
+          ],
+        }),
+        ...(clinicId && { appointments: { some: { clinicId } } }),
+      },
       select: {
         id:        true,
         firstName: true,
@@ -305,7 +311,7 @@ export const getPatients = async (req, res) => {
     });
 
     // No-show records within the admin's clinic (all clinics for a super-admin).
-    const noShows = await getNoShowStats(patients.map((p) => p.id), tenantWhere(req).clinicId ?? null);
+    const noShows = await getNoShowStats(patients.map((p) => p.id), clinicId ?? null);
 
     const formatted = patients.map((p) => ({
       id:     p.id,

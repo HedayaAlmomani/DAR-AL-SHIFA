@@ -69,3 +69,32 @@ export function deferred() {
   const promise = new Promise((res, rej) => { resolve = res; reject = rej; });
   return { promise, resolve, reject };
 }
+
+// Public clinic directory (GET /clinics and GET /clinics/:slug).
+export const mockClinics = [
+  {
+    id: 6, slug: 'amman-family-health', name: 'Amman Family Health Center', nameAr: 'مركز عمّان لصحة العائلة',
+    description: 'A family practice for every age.', descriptionAr: 'عيادة عائلية لجميع الأعمار.',
+    city: 'Amman', cityAr: 'عمّان', address: 'Main Street, Amman', addressAr: 'الشارع الرئيسي، عمّان',
+    phone: '+962 79 000 1001', email: 'info@amman-family.test',
+    doctorCount: 4, specialisations: ['Cardiology', 'Dermatology', 'General Practice', 'Pediatrics'],
+    averageRating: 4.75, reviewCount: 4,
+  },
+  {
+    id: 7, slug: 'irbid-specialty', name: 'Irbid Specialty Clinics', nameAr: 'عيادات إربد التخصصية',
+    description: 'Specialist care near the university.', descriptionAr: null,
+    city: 'Irbid', cityAr: 'إربد', address: null, addressAr: null, phone: null, email: null,
+    doctorCount: 1, specialisations: ['Neurology'], averageRating: 0, reviewCount: 0,
+  },
+];
+
+const ammanLabel = { id: 6, slug: 'amman-family-health', name: 'Amman Family Health Center', nameAr: 'مركز عمّان لصحة العائلة', city: 'Amman', cityAr: 'عمّان' };
+
+export const mockClinicDoctors = [
+  { ...mockDoctors[0], clinic: ammanLabel },
+  { ...mockDoctors[2], clinic: ammanLabel },
+  {
+    id: 4, firstName: 'Dina', lastName: 'Haddad', specialisation: 'Pediatrics', profilePhoto: '',
+    bio: 'Children', experience: '11 years', consultationFee: 25, averageRating: 5, reviewCount: 1, clinic: ammanLabel,
+  },
+];

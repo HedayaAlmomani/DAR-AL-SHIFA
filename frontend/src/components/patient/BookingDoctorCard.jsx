@@ -1,13 +1,17 @@
 import { Link } from 'react-router-dom';
 import { Card, Flex, Rate, Skeleton, Typography } from 'antd';
+import { MedicineBoxOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import DoctorAvatar from '../common/DoctorAvatar';
 import { doctorName, formatCurrency } from '../../utils/format';
+import { clinicPath, useClinicText } from '../public/clinicText';
+import { specialtyLabel } from '../public/specialties';
 import './patient.css';
 
-// The doctor being booked (the original DoctorCard): photo, name, speciality and fee.
+// The doctor being booked (the original DoctorCard): photo, name, speciality, clinic and fee.
 export default function BookingDoctorCard({ doctor, loading = false, label }) {
   const { t } = useTranslation();
+  const clinicText = useClinicText();
 
   return (
     <Card className="surface-card">
@@ -19,7 +23,12 @@ export default function BookingDoctorCard({ doctor, loading = false, label }) {
           <Flex vertical gap={2} style={{ minWidth: 0, flex: 1 }}>
             {label && <Typography.Text type="secondary" style={{ fontSize: 13 }}>{label}</Typography.Text>}
             <Typography.Title level={4} style={{ margin: 0 }}>{doctorName(doctor)}</Typography.Title>
-            <Typography.Text style={{ color: 'var(--app-primary)', fontWeight: 500 }}>{doctor?.specialisation}</Typography.Text>
+            <Typography.Text style={{ color: 'var(--app-primary)', fontWeight: 500 }}>{doctor?.specialisation ? specialtyLabel(t, doctor.specialisation) : null}</Typography.Text>
+            {doctor?.clinic?.slug && (
+              <Link to={clinicPath(doctor.clinic)} className="booking-clinic">
+                <MedicineBoxOutlined aria-hidden="true" /> {clinicText(doctor.clinic)}
+              </Link>
+            )}
             <Flex gap="4px 16px" wrap align="center" style={{ marginTop: 4 }}>
               {doctor?.consultationFee ? (
                 <Typography.Text type="secondary">

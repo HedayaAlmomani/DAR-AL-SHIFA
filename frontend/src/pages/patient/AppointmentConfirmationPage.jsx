@@ -1,20 +1,25 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Alert, Button, Card, Flex, Result, Typography, theme } from 'antd';
-import { CalendarOutlined, CheckOutlined, DashboardOutlined, FileSearchOutlined, SearchOutlined, ShopOutlined } from '@ant-design/icons';
+import {
+  CalendarOutlined, CheckOutlined, DashboardOutlined, FileSearchOutlined, MedicineBoxOutlined, SearchOutlined, ShopOutlined,
+} from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import StatusTag from '../../components/common/StatusTag';
 import BookingSteps from '../../components/patient/BookingSteps';
+import { useClinicText } from '../../components/public/clinicText';
+import { specialtyLabel } from '../../components/public/specialties';
 import { isIsoDay } from '../../components/patient/appointmentRules';
 import { usePatientFormat } from '../../components/patient/usePatientFormat';
 import { formatCurrency, formatTime } from '../../utils/format';
 import '../../components/patient/patient.css';
 
 // Shown after POST /appointments. location.state carries the original fields
-// { reason, date, time, provider } plus { specialisation, appointmentId, doctorId, status, consultationFee }.
+// { reason, date, time, provider } plus { specialisation, clinic, appointmentId, doctorId, status, consultationFee }.
 // Payment is made at the clinic (cash or card) at the visit; nothing is paid online.
 // `date` may be 'YYYY-MM-DD' (formatted here in the UI language) or an already formatted string.
 export default function AppointmentConfirmationPage() {
   const { t } = useTranslation();
+  const clinicText = useClinicText();
   const navigate = useNavigate();
   const { state } = useLocation();
   const { token } = theme.useToken();
@@ -47,7 +52,7 @@ export default function AppointmentConfirmationPage() {
     );
   }
 
-  const { reason, date, time, provider, specialisation, status, consultationFee } = state;
+  const { reason, date, time, provider, specialisation, clinic, status, consultationFee } = state;
   const fee = Number(consultationFee) || 0;
   const shownDate = isIsoDay(date) ? f.day(date, 'dddd, D MMMM YYYY') : date || '—';
 
@@ -61,10 +66,22 @@ export default function AppointmentConfirmationPage() {
       value: (
         <Flex vertical align="flex-end">
           <span>{provider || '—'}</span>
-          {specialisation && <Typography.Text type="secondary" style={{ fontSize: 12 }}>{specialisation}</Typography.Text>}
+          {specialisation && <Typography.Text type="secondary" style={{ fontSize: 12 }}>{specialtyLabel(t, specialisation)}</Typography.Text>}
         </Flex>
       ),
     },
+    ...(clinic?.name
+      ? [{
+          key: 'clinic',
+          label: t('patient.confirmation.clinic'),
+          value: (
+            <span>
+              <MedicineBoxOutlined style={{ color: 'var(--app-primary)', marginInlineEnd: 6 }} />
+              {clinicText(clinic)}
+            </span>
+          ),
+        }]
+      : []),
     ...(status ? [{ key: 'status', label: t('patient.confirmation.status'), value: <StatusTag status={status} /> }] : []),
     {
       key: 'payment',

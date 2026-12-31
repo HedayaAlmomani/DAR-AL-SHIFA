@@ -26,23 +26,38 @@ a:hover { text-decoration: underline; }
 .app-root { min-height: 100vh; }
 
 /* ---------- Logo ---------- */
-/* Logo colours follow the primary / secondary colours chosen in Settings. */
+/* Logo colours follow the primary / secondary colours chosen in Settings.
+   p = primary (house, heart, swoosh), s = secondary (cross, leaf); 1 light, 2 base, 3 dark. */
 .app-logo {
-  --logo-stroke: var(--app-primary); --logo-fill: var(--app-secondary); --logo-text: var(--app-primary);
+  --logo-p1: color-mix(in srgb, var(--app-primary) 62%, #fff);
+  --logo-p2: var(--app-primary);
+  --logo-p3: color-mix(in srgb, var(--app-primary) 58%, #000);
+  --logo-s1: color-mix(in srgb, var(--app-secondary) 62%, #fff);
+  --logo-s2: var(--app-secondary);
+  --logo-s3: color-mix(in srgb, var(--app-secondary) 58%, #000);
+  --logo-pulse: color-mix(in srgb, var(--app-primary) 65%, #000);
+  --logo-text: color-mix(in srgb, var(--app-primary) 70%, #000);
   display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--app-text);
 }
-/* Dark backgrounds: lift the same colours a little so the logo stays readable. */
+/* Dark backgrounds: shift every tone lighter so the logo stays readable. */
 [data-theme='dark'] .app-logo {
-  --logo-stroke: color-mix(in srgb, var(--app-primary) 72%, #fff);
-  --logo-fill: color-mix(in srgb, var(--app-secondary) 85%, #fff);
-  --logo-text: color-mix(in srgb, var(--app-primary) 72%, #fff);
+  --logo-p1: color-mix(in srgb, var(--app-primary) 45%, #fff);
+  --logo-p2: color-mix(in srgb, var(--app-primary) 75%, #fff);
+  --logo-p3: var(--app-primary);
+  --logo-s1: color-mix(in srgb, var(--app-secondary) 45%, #fff);
+  --logo-s2: color-mix(in srgb, var(--app-secondary) 80%, #fff);
+  --logo-s3: var(--app-secondary);
+  --logo-pulse: color-mix(in srgb, var(--app-primary) 55%, #fff);
+  --logo-text: color-mix(in srgb, var(--app-primary) 60%, #fff);
 }
-.app-logo__mark { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--logo-stroke); }
+.app-logo__mark { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .app-logo__mark svg { display: block; }
-.app-logo__cross { fill: var(--logo-fill); }
-.app-logo__text { font-size: 20px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--logo-text); white-space: nowrap; }
-/* Letter spacing breaks Arabic letter joining. */
-[dir='rtl'] .app-logo__text { letter-spacing: 0; }
+.app-logo__pulse { fill: var(--logo-pulse); }
+/* The name is the logo's own lettering; its width scales with font-size (overridden on the login page). */
+.app-logo__text { display: inline-flex; align-items: center; font-size: 20px; line-height: 1; }
+.app-logo__text svg { display: block; width: 7.8em; overflow: visible; fill: var(--logo-text); }
+/* Narrow spots (248px sidebar, 300px mobile drawer): a slightly smaller name keeps the logo inside. */
+.sider-logo .app-logo__text, .ant-drawer-title .app-logo__text { font-size: 17px; }
 
 /* ---------- Shared page pieces ---------- */
 .page-header { margin-bottom: 24px; }
@@ -119,7 +134,8 @@ a:hover { text-decoration: underline; }
 .site-header__inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .site-nav { display: flex; align-items: center; gap: 4px; }
 .site-nav__link {
-  padding: 8px 14px; border-radius: 999px; color: var(--app-text-secondary); font-weight: 500; text-decoration: none; transition: all 0.2s;
+  padding: 8px 12px; border-radius: 999px; color: var(--app-text-secondary); font-weight: 500; text-decoration: none; transition: all 0.2s;
+  white-space: nowrap;
 }
 .site-nav__link:hover { color: var(--app-primary); }
 .site-nav__link.is-active { color: var(--app-primary); background: var(--app-primary-bg); }
@@ -140,7 +156,11 @@ a:hover { text-decoration: underline; }
   position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 36px 44px; color: #fff;
   background: var(--app-gradient);
 }
-.auth-shell__brand .app-logo { --logo-stroke: #fff; --logo-fill: rgba(255, 255, 255, 0.85); --logo-text: #fff; color: #fff; }
+.auth-shell__brand .app-logo {
+  --logo-p1: #fff; --logo-p2: rgba(255, 255, 255, 0.92); --logo-p3: rgba(255, 255, 255, 0.8);
+  --logo-s1: #fff; --logo-s2: rgba(255, 255, 255, 0.92); --logo-s3: rgba(255, 255, 255, 0.8);
+  --logo-pulse: #fff; --logo-text: #fff; color: #fff;
+}
 .auth-shell__brand-body { margin-top: 64px; position: relative; z-index: 1; max-width: 420px; }
 .auth-shell__headline { color: #fff !important; margin-bottom: 24px !important; }
 .auth-shell__point { color: rgba(255, 255, 255, 0.92); font-size: 15px; }

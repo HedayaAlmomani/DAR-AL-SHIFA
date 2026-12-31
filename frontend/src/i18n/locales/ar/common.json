@@ -1,6 +1,6 @@
 {
   "appName": "دار الشفا",
-  "tagline": "صحتك أولويتنا",
+  "tagline": "صحتك تبدأ من هنا",
   "actions": {
     "save": "حفظ",
     "saveChanges": "حفظ التغييرات",
@@ -36,6 +36,7 @@
   },
   "nav": {
     "home": "الرئيسية",
+    "clinics": "العيادات",
     "doctors": "الأطباء",
     "symptomChecker": "فاحص الأعراض",
     "about": "من نحن",

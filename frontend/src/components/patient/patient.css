@@ -162,3 +162,11 @@
   .slot-panel { padding: 12px; }
   .due-item { flex-wrap: wrap; }
 }
+
+/* The doctor's clinic on the booking screens (links to /clinics/:slug). */
+.booking-clinic {
+  display: inline-flex; align-items: center; gap: 6px; width: fit-content; font-size: 13px;
+  color: var(--app-text-secondary); text-decoration: none;
+}
+.booking-clinic:hover { color: var(--app-primary); }
+.booking-clinic:focus-visible { outline: 2px solid var(--app-primary); outline-offset: 2px; border-radius: 4px; }

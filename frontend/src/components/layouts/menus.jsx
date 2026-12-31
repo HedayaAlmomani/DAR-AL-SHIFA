@@ -46,6 +46,7 @@ export const MENU_ALIASES = {
 
 export const PUBLIC_LINKS = [
   { to: '/', label: 'common.nav.home', end: true },
+  { to: '/clinics', label: 'common.nav.clinics' },
   { to: '/doctors', label: 'common.nav.doctors' },
   { to: '/symptom-checker', label: 'common.nav.symptomChecker' },
   { to: '/about', label: 'common.nav.about' },

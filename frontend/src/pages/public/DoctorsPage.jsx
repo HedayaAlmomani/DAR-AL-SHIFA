@@ -12,12 +12,13 @@ import DoctorCard from '../../components/public/DoctorCard';
 import { SPECIALTIES, specialtyLabel } from '../../components/public/specialties';
 import { useAllDoctors } from '../../components/public/usePublicDoctors';
 import { useBookingGuard } from '../../components/public/useBookingGuard';
+import { useClinicText } from '../../components/public/clinicText';
 import '../../components/public/public.css';
 
 const PAGE_SIZE = 10;
 const SORTS = ['low', 'high'];
 
-function FilterPanel({ specialty, sort, onSpecialty, onSort, onClear }) {
+function FilterPanel({ specialty, sort, clinic, clinicOptions, onSpecialty, onSort, onClinic, onClear }) {
   const { t } = useTranslation();
   const [specsOpen, setSpecsOpen] = useState(true);
 
@@ -53,6 +54,20 @@ function FilterPanel({ specialty, sort, onSpecialty, onSort, onClear }) {
       )}
       <Divider style={{ margin: '14px 0' }} />
 
+      {clinicOptions.length > 1 && (
+        <>
+          <Typography.Text strong style={{ display: 'block', marginBottom: 10 }}>{t('public.doctors.clinic')}</Typography.Text>
+          <Select
+            value={clinic}
+            onChange={onClinic}
+            style={{ width: '100%' }}
+            aria-label={t('public.doctors.clinic')}
+            options={[{ value: '', label: t('public.doctors.allClinics') }, ...clinicOptions]}
+          />
+          <Divider style={{ margin: '14px 0' }} />
+        </>
+      )}
+
       <Typography.Text strong style={{ display: 'block', marginBottom: 10 }}>{t('public.doctors.sortByPrice')}</Typography.Text>
       <Select
         value={sort}
@@ -76,12 +91,14 @@ export default function DoctorsPage() {
   const screens = Grid.useBreakpoint();
   const isDesktop = !!screens.lg;
   const ensurePatient = useBookingGuard();
+  const clinicText = useClinicText();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   // Filters live in the URL so the home page can link here and Back/refresh keep them.
   const [params, setParams] = useSearchParams();
   const search = params.get('search') ?? '';
   const specialty = params.get('specialisation') ?? '';
+  const clinic = params.get('clinic') ?? '';
   const sort = SORTS.includes(params.get('sort')) ? params.get('sort') : '';
   const requestedPage = Math.max(1, Number.parseInt(params.get('page'), 10) || 1);
 
@@ -101,6 +118,15 @@ export default function DoctorsPage() {
 
   const { data: doctors = [], isLoading, isError, refetch, isFetching } = useAllDoctors();
 
+  // Clinics that have doctors in the list (for the clinic filter).
+  const clinicOptions = useMemo(() => {
+    const bySlug = new Map();
+    doctors.forEach((doc) => {
+      if (doc.clinic?.slug && !bySlug.has(doc.clinic.slug)) bySlug.set(doc.clinic.slug, clinicText(doc.clinic));
+    });
+    return [...bySlug.entries()].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label));
+  }, [doctors, clinicText]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     const list = doctors.filter((doc) => {
@@ -110,20 +136,22 @@ export default function DoctorsPage() {
         (doc.specialisation ?? '').toLowerCase().includes(q) ||
         specialtyLabel(t, doc.specialisation).toLowerCase().includes(q);
       const matchesSpecialty = !specialty || doc.specialisation === specialty;
-      return matchesSearch && matchesSpecialty;
+      const matchesClinic = !clinic || doc.clinic?.slug === clinic;
+      return matchesSearch && matchesSpecialty && matchesClinic;
     });
     if (sort === 'low') list.sort((a, b) => (a.consultationFee ?? 0) - (b.consultationFee ?? 0));
     if (sort === 'high') list.sort((a, b) => (b.consultationFee ?? 0) - (a.consultationFee ?? 0));
     return list;
-  }, [doctors, search, specialty, sort, t]);
+  }, [doctors, search, specialty, clinic, sort, t]);
 
   const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
   const page = Math.min(requestedPage, Math.max(totalPages, 1));
   const paginated = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const hasFilters = !!(search || specialty);
-  const activeFilterCount = (specialty ? 1 : 0) + (sort ? 1 : 0);
+  const hasFilters = !!(search || specialty || clinic);
+  const activeFilterCount = (specialty ? 1 : 0) + (sort ? 1 : 0) + (clinic ? 1 : 0);
+  const clinicLabel = clinicOptions.find((o) => o.value === clinic)?.label ?? clinic;
 
-  const clearAll = () => updateParams({ search: '', specialisation: '', sort: '', page: 1 });
+  const clearAll = () => updateParams({ search: '', specialisation: '', clinic: '', sort: '', page: 1 });
   const changePage = (p) => {
     updateParams({ page: p });
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -136,7 +164,10 @@ export default function DoctorsPage() {
     <FilterPanel
       specialty={specialty}
       sort={sort}
+      clinic={clinic}
+      clinicOptions={clinicOptions}
       onSpecialty={(value) => updateParams({ specialisation: value, page: 1 })}
+      onClinic={(value) => updateParams({ clinic: value, page: 1 })}
       onSort={(value) => updateParams({ sort: value, page: 1 })}
       onClear={clearAll}
     />
@@ -240,7 +271,7 @@ export default function DoctorsPage() {
                 )}
               </Flex>
 
-              {(specialty || search || sort) && (
+              {(specialty || search || sort || clinic) && (
                 <Flex gap={8} wrap style={{ marginBottom: 16 }}>
                   {search && (
                     <Tag closable onClose={() => updateParams({ search: '', page: 1 })}>
@@ -250,6 +281,11 @@ export default function DoctorsPage() {
                   {specialty && (
                     <Tag closable color="blue" onClose={() => updateParams({ specialisation: '', page: 1 })}>
                       {specialtyLabel(t, specialty)}
+                    </Tag>
+                  )}
+                  {clinic && (
+                    <Tag closable color="cyan" onClose={() => updateParams({ clinic: '', page: 1 })}>
+                      {clinicLabel}
                     </Tag>
                   )}
                   {sort && (

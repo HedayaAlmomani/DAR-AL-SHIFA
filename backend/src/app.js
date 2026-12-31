@@ -7,6 +7,7 @@ import authRoutes           from "./routes/auth.routes.js";
 import doctorRoutes         from "./routes/doctor.routes.js";
 import doctorProtectedRoutes from "./routes/doctor.protected.routes.js";
 import doctorPublicRoutes   from "./routes/doctor.public.routes.js";
+import clinicPublicRoutes   from "./routes/clinic.public.routes.js";
 import adminRoutes          from "./routes/admin.routes.js";
 import patientProtectedRoutes from "./routes/patient.protected.routes.js";
 import appointmentRoutes    from "./routes/appointment.routes.js";
@@ -82,6 +83,7 @@ app.use("/api/doctor",  doctorProtectedRoutes);
 
 // Public doctor routes
 app.use("/api/doctors", doctorPublicRoutes);
+app.use("/api/clinics", clinicPublicRoutes);
 
 // Admin routes
 app.use("/api/admin", adminRoutes);

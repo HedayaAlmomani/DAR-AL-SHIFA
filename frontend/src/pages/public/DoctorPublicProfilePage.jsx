@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import { App, Button, Card, Col, Divider, Flex, Result, Row, Skeleton, Tag, Typography } from 'antd';
 import {
-  BookOutlined, CalendarOutlined, CheckCircleFilled, ClockCircleOutlined, MessageOutlined, ReloadOutlined,
-  TeamOutlined, TrophyOutlined,
+  BookOutlined, CalendarOutlined, CheckCircleFilled, ClockCircleOutlined, MedicineBoxOutlined, MessageOutlined,
+  ReloadOutlined, TeamOutlined, TrophyOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { getErrorMessage } from '../../services/api';
@@ -19,28 +19,20 @@ import DoctorPhoto from '../../components/public/DoctorPhoto';
 import RatingStars from '../../components/public/RatingStars';
 import SpecialtyBadge from '../../components/public/SpecialtyBadge';
 import DoctorReviews from '../../components/public/DoctorReviews';
+import InfoChip from '../../components/public/InfoChip';
 import { experienceYears } from '../../components/public/specialties';
+import { clinicPath, useClinicText } from '../../components/public/clinicText';
 import { useBookingGuard } from '../../components/public/useBookingGuard';
 import '../../components/public/public.css';
-
-function InfoChip({ icon, label, value }) {
-  return (
-    <div className="pub-info-chip">
-      <span className="pub-info-chip__icon">{icon}</span>
-      <span style={{ minWidth: 0 }}>
-        <span className="pub-info-chip__label">{label}</span>
-        <span className="pub-info-chip__value">{value}</span>
-      </span>
-    </div>
-  );
-}
 
 export default function DoctorPublicProfilePage() {
   const { id } = useParams();
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const { message } = App.useApp();
   const ensurePatient = useBookingGuard();
+  const clinicText = useClinicText();
   const [slot, setSlot] = useState({ date: null, time: null });
 
   const doctorQuery = useQuery({
@@ -74,12 +66,17 @@ export default function DoctorPublicProfilePage() {
     });
   };
 
-  const hero = (
-    <PageHero
-      title={t('public.profile.title')}
-      crumbs={[{ title: t('common.nav.doctors'), to: '/doctors' }, { title: t('public.profile.title') }]}
-    />
-  );
+  // Coming from a clinic page, the breadcrumb leads back to that clinic.
+  const clinic = doctor?.clinic;
+  const fromClinic = clinic && location.state?.fromClinic === clinic.slug;
+  const crumbs = fromClinic
+    ? [
+        { title: t('common.nav.clinics'), to: '/clinics' },
+        { title: clinicText(clinic), to: clinicPath(clinic) },
+        { title: t('public.profile.title') },
+      ]
+    : [{ title: t('common.nav.doctors'), to: '/doctors' }, { title: t('public.profile.title') }];
+  const hero = <PageHero title={t('public.profile.title')} crumbs={crumbs} />;
 
   if (doctorQuery.isLoading) {
     return (
@@ -159,6 +156,15 @@ export default function DoctorPublicProfilePage() {
                       <span className="pub-verified"><CheckCircleFilled /> {t('public.profile.verified')}</span>
                     </Flex>
                     <Row gutter={[12, 12]} style={{ marginTop: 6 }}>
+                      {clinic && (
+                        <Col xs={24} sm={12} xl={8}>
+                          <InfoChip
+                            icon={<MedicineBoxOutlined />}
+                            label={t('public.profile.clinic')}
+                            value={<Link to={clinicPath(clinic)}>{clinicText(clinic)}</Link>}
+                          />
+                        </Col>
+                      )}
                       {doctor.qualifications && (
                         <Col xs={24} sm={12} xl={8}>
                           <InfoChip icon={<BookOutlined />} label={t('public.profile.qualifications')} value={doctor.qualifications} />

@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import ProtectedRoute from '../components/common/ProtectedRoute';
 import PageLoader from '../components/common/PageLoader';
+import ScrollToTop from '../components/common/ScrollToTop';
 import DashboardLayout from '../components/layouts/DashboardLayout';
 import PublicLayout from '../components/layouts/PublicLayout';
 import { useAuth } from '../contexts/authContext';
@@ -22,6 +23,7 @@ function SettingsLayout() {
 export default function AppRoutes() {
   return (
     <Suspense fallback={<PageLoader fullScreen />}>
+      <ScrollToTop />
       <Routes>
         <Route element={<PublicLayout />}>
           {ROUTES.public.map(render)}

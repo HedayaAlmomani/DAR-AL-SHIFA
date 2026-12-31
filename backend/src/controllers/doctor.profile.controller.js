@@ -1,6 +1,7 @@
 import prisma from "../lib/prisma.js";
 import { validationResult } from "express-validator";
 import { getDoctorRatingSummary } from "./review.controller.js";
+import { CLINIC_LABEL_SELECT, LISTED_DOCTOR, PUBLIC_DOCTOR_SELECT, withRatings } from "../lib/publicDirectory.js";
 
 // GET /api/doctor/profile
 export const getProfile = async (req, res) => {
@@ -152,6 +153,7 @@ export const getPublicDoctorProfile = async (req, res) => {
         qualifications: true,
         experience:     true,
         consultationFee:true,
+        clinic:         { select: CLINIC_LABEL_SELECT },
       },
     });
 
@@ -170,15 +172,16 @@ export const getPublicDoctorProfile = async (req, res) => {
 };
 
 // GET /api/doctors (public - list approved doctors)
+// ?clinic=<slug> narrows the list to one active clinic.
 export const getApprovedDoctors = async (req, res) => {
-  const { search, specialisation } = req.query;
+  const { search, specialisation, clinic } = req.query;
 
   try {
     const doctors = await prisma.doctor.findMany({
       where: {
-        status:        "APPROVED",
-        profileStatus: "APPROVED",
+        ...LISTED_DOCTOR,
         ...(specialisation && { specialisation }),
+        ...(typeof clinic === "string" && clinic && { clinic: { slug: clinic.toLowerCase(), status: "ACTIVE" } }),
         ...(search && {
           OR: [
             { firstName: { contains: search, mode: "insensitive" } },
@@ -186,41 +189,12 @@ export const getApprovedDoctors = async (req, res) => {
           ],
         }),
       },
-      select: {
-        id:             true,
-        firstName:      true,
-        lastName:       true,
-        specialisation: true,
-        profilePhoto:   true,
-        bio:            true,
-        experience:     true,
-        consultationFee:true,
-      },
+      select: PUBLIC_DOCTOR_SELECT,
       orderBy: { createdAt: "desc" },
     });
 
     // Real rating summary per doctor in a single grouped query (no N+1, no fakes).
-    const ids = doctors.map((d) => d.id);
-    const grouped = ids.length
-      ? await prisma.review.groupBy({
-          by:     ["doctorId"],
-          where:  { doctorId: { in: ids } },
-          _avg:   { rating: true },
-          _count: { rating: true },
-        })
-      : [];
-    const byDoctor = new Map(grouped.map((g) => [g.doctorId, g]));
-
-    const withRatings = doctors.map((d) => {
-      const g = byDoctor.get(d.id);
-      return {
-        ...d,
-        averageRating: g?._avg.rating ? Math.round(g._avg.rating * 100) / 100 : 0,
-        reviewCount:   g?._count.rating ?? 0,
-      };
-    });
-
-    return res.status(200).json({ success: true, doctors: withRatings });
+    return res.status(200).json({ success: true, doctors: await withRatings(doctors) });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ success: false, message: "Internal server error" });

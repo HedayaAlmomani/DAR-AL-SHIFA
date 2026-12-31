@@ -1,6 +1,6 @@
 {
   "appName": "Dar Al Shifa",
-  "tagline": "Your health, our priority",
+  "tagline": "Your health starts here",
   "actions": {
     "save": "Save",
     "saveChanges": "Save changes",
@@ -36,6 +36,7 @@
   },
   "nav": {
     "home": "Home",
+    "clinics": "Clinics",
     "doctors": "Doctors",
     "symptomChecker": "Symptom Checker",
     "about": "About",

@@ -58,6 +58,16 @@ describe('AppointmentConfirmationPage', () => {
     expect(screen.queryByRole('button', { name: /pay now|^pay /i })).not.toBeInTheDocument();
   });
 
+  it("shows the doctor's clinic in the current language", async () => {
+    const clinic = { slug: 'amman-family-health', name: 'Amman Family Health Center', nameAr: 'مركز عمّان لصحة العائلة' };
+    renderPage({ reason: '', date: '2026-03-23', time: '09:00 AM', provider: 'Dr. John Smith', specialisation: 'Cardiology', clinic });
+    expect(screen.getByText('Clinic')).toBeInTheDocument();
+    expect(screen.getByText('Amman Family Health Center')).toBeInTheDocument();
+    await act(() => i18n.changeLanguage('ar'));
+    expect(await screen.findByText('مركز عمّان لصحة العائلة')).toBeInTheDocument();
+    expect(screen.getByText('أمراض القلب')).toBeInTheDocument();
+  });
+
   it('handles a refresh without state', () => {
     renderPage(undefined);
     expect(screen.getByText('No appointment details found.')).toBeInTheDocument();

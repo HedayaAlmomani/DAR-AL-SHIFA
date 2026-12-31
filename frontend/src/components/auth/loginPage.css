@@ -50,7 +50,7 @@
 }
 .login-split__brand-logo { display: flex; flex-direction: column; gap: 2px; }
 .login-split__brand-logo .app-logo__text { font-size: 26px; }
-.login-split__tagline { color: var(--app-text-secondary); font-size: 13px; padding-inline-start: calc(40px * 452 / 372 + 10px); margin-top: -4px; } /* lines up under the name: mark width at size 40 + gap */
+.login-split__tagline { color: var(--app-text-secondary); font-size: 13px; padding-inline-start: calc(40px * 225 / 143 + 10px); margin-top: 2px; } /* lines up under the name: mark width at size 40 + gap */
 .login-split__copy { position: relative; z-index: 2; max-width: 400px; margin-top: 36px; }
 .login-split__headline.ant-typography {
   font-size: clamp(28px, 2.6vw, 40px);

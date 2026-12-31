@@ -192,6 +192,24 @@ describe('DoctorsPage', () => {
     });
   });
 
+  it('narrows the list to one clinic from ?clinic= and links each doctor to their clinic', async () => {
+    const irbid = { id: 7, slug: 'irbid-specialty', name: 'Irbid Specialty Clinics', nameAr: 'عيادات إربد التخصصية' };
+    const amman = { id: 6, slug: 'amman-family-health', name: 'Amman Family Health Center', nameAr: null };
+    doctorsApi.list.mockResolvedValue({
+      success: true,
+      doctors: [{ ...mockDoctors[0], clinic: amman }, { ...mockDoctors[1], clinic: irbid }, { ...mockDoctors[2], clinic: amman }],
+    });
+    renderPage('/doctors?clinic=irbid-specialty');
+    await screen.findByText('Dr. Jane Doe');
+    expect(doctorNames()).toEqual(['Dr. Jane Doe']);
+    expect(screen.getByRole('link', { name: 'Irbid Specialty Clinics' })).toHaveAttribute('href', '/clinics/irbid-specialty');
+    // The active clinic shows as a removable tag.
+    const tag = screen.getAllByText('Irbid Specialty Clinics').find((el) => el.closest('.ant-tag'));
+    fireEvent.click(within(tag.closest('.ant-tag')).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(doctorNames()).toHaveLength(3));
+    expect(screen.getAllByRole('link', { name: 'Amman Family Health Center' })).toHaveLength(2);
+  });
+
   it('on phones the filters open in a drawer', async () => {
     renderPage();
     await screen.findByText('Dr. Jane Doe');

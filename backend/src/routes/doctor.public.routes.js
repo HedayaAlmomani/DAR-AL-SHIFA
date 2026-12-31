@@ -23,6 +23,11 @@ const router = express.Router();
  *         schema:
  *           type: string
  *         description: Filter by specialisation
+ *       - in: query
+ *         name: clinic
+ *         schema:
+ *           type: string
+ *         description: Only doctors of the clinic with this slug
  *     responses:
  *       200:
  *         description: List of approved doctors
@@ -52,6 +57,9 @@ const router = express.Router();
  *                         type: number
  *                       profilePhoto:
  *                         type: string
+ *                       clinic:
+ *                         type: object
+ *                         description: id, slug, name, nameAr, city, cityAr
  */
 router.get("/", getApprovedDoctors);
 

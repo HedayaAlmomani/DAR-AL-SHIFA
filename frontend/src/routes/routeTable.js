@@ -1,10 +1,12 @@
 // Route table. Paths match the original app one-for-one (see src-old/App.jsx);
-// /appointments/book and /settings are the only additions.
+// /appointments/book, /settings and the /clinics pages are the additions.
 export const ROUTES = {
   public: [
     { path: '/', page: 'Home' },
     { path: '/about', page: 'About' },
     { path: '/contact', page: 'Contact' },
+    { path: '/clinics', page: 'Clinics' },
+    { path: '/clinics/:slug', page: 'ClinicDetails' },
     { path: '/doctors', page: 'Doctors' },
     { path: '/doctors/:id', page: 'DoctorPublicProfile' },
     { path: '/symptom-checker', page: 'SymptomChecker' },

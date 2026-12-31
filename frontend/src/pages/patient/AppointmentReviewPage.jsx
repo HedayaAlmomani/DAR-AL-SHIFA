@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Alert, Button, Card, Flex, Input, Result, Skeleton, Typography } from 'antd';
 import {
   ArrowLeftOutlined, ArrowRightOutlined, CalendarOutlined, CheckOutlined, EditOutlined, FileSearchOutlined,
-  FileTextOutlined,
+  FileTextOutlined, MedicineBoxOutlined,
 } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,8 @@ import DoctorAvatar from '../../components/common/DoctorAvatar';
 import PageHeader from '../../components/common/PageHeader';
 import PayAtClinicNotice from '../../components/billing/PayAtClinic';
 import BookingSteps from '../../components/patient/BookingSteps';
+import { clinicPath, useClinicText } from '../../components/public/clinicText';
+import { specialtyLabel } from '../../components/public/specialties';
 import { appointmentDay } from '../../components/patient/appointmentRules';
 import { usePatientFormat } from '../../components/patient/usePatientFormat';
 import { useRefreshPatientData } from '../../components/patient/useRefreshPatientData';
@@ -28,6 +30,7 @@ export default function AppointmentReviewPage() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const { isRTL } = useLanguage();
+  const clinicText = useClinicText();
   const f = usePatientFormat();
   const refresh = useRefreshPatientData();
 
@@ -58,6 +61,8 @@ export default function AppointmentReviewPage() {
           time: booked?.time || time,
           provider: doctorName(booked?.doctor) || doctorName(doctor),
           specialisation: booked?.doctor?.specialisation || doctor?.specialisation || '',
+          // The server books into the doctor's clinic; show it on the confirmation.
+          clinic: doctor?.clinic ?? null,
           appointmentId: booked?.id ?? null,
           doctorId,
           status: booked?.status || 'PENDING',
@@ -108,7 +113,12 @@ export default function AppointmentReviewPage() {
                 <Flex vertical style={{ minWidth: 0 }}>
                   <Typography.Text type="secondary" style={{ fontSize: 13 }}>{t('patient.review.selectedSpecialist')}</Typography.Text>
                   <Typography.Title level={4} style={{ margin: 0 }}>{doctorName(doctor)}</Typography.Title>
-                  <Typography.Text type="secondary">{doctor.specialisation}</Typography.Text>
+                  <Typography.Text type="secondary">{specialtyLabel(t, doctor.specialisation)}</Typography.Text>
+                  {doctor.clinic?.slug && (
+                    <Link to={clinicPath(doctor.clinic)} className="booking-clinic">
+                      <MedicineBoxOutlined aria-hidden="true" /> {clinicText(doctor.clinic)}
+                    </Link>
+                  )}
                 </Flex>
                 {doctor.consultationFee ? (
                   <Flex vertical align="flex-end" style={{ marginInlineStart: 'auto' }}>
