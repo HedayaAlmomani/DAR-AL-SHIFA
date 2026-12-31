@@ -1,0 +1,50 @@
+// Route table. Paths match the original app one-for-one (see src-old/App.jsx);
+// /appointments/book and /settings are the only additions.
+export const ROUTES = {
+  public: [
+    { path: '/', page: 'Home' },
+    { path: '/about', page: 'About' },
+    { path: '/contact', page: 'Contact' },
+    { path: '/doctors', page: 'Doctors' },
+    { path: '/doctors/:id', page: 'DoctorPublicProfile' },
+    { path: '/symptom-checker', page: 'SymptomChecker' },
+  ],
+  auth: [
+    { path: '/login', page: 'Login' },
+    { path: '/register', page: 'Register' },
+    { path: '/doctor/register', page: 'DoctorRegistration' },
+    { path: '/admin/login', page: 'AdminLogin' },
+    { path: '/forgot-password', page: 'ForgotPassword' },
+    { path: '/forgot-password/sent', page: 'ResetLinkSent' },
+    { path: '/forgot-password/reset', page: 'ResetPassword' },
+    { path: '/forgot-password/resetsuccess', page: 'PasswordUpdated' },
+  ],
+  patient: [
+    { path: '/patient/dashboard', page: 'PatientDashboard' },
+    { path: '/my-appointments', page: 'MyAppointments' },
+    { path: '/patient/appointment-history', page: 'AppointmentHistory' },
+    { path: '/appointments/book', page: 'AppointmentBooking' },
+    { path: '/appointments/review', page: 'AppointmentReview' },
+    { path: '/appointments/confirmation', page: 'AppointmentConfirmation' },
+    { path: '/patient/payment/:appointmentId', page: 'Payment' },
+    { path: '/patient/billing', page: 'Billing' },
+    { path: '/patient/billing/invoice/:paymentId', page: 'Invoice' },
+    { path: '/payment-history', page: 'PaymentHistory' },
+    { path: '/patient/profile', page: 'PatientProfile' },
+    { path: '/patient/acc-delete', page: 'DeleteAccount' },
+  ],
+  doctor: [
+    { path: '/doctor/dashboard', page: 'DoctorDashboard' },
+    { path: '/doctor/profile', page: 'DoctorProfile' },
+    { path: '/doctor/availability', page: 'DoctorAvailability' },
+    { path: '/doctor/appointments', page: 'DoctorAppointments' },
+    { path: '/doctor/schedule', page: 'MySchedule' },
+    { path: '/doctor/earnings', page: 'DoctorEarnings' },
+  ],
+  admin: [
+    { path: '/admin/dashboard', page: 'AdminDashboard' },
+    { path: '/admin/doctors', page: 'DoctorManagement' },
+    { path: '/admin/patients', page: 'PatientManagement' },
+    { path: '/admin/audit-logs', page: 'AuditLogs' },
+  ],
+};

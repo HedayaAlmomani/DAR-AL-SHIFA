@@ -1,0 +1,355 @@
+{
+  "common": {
+    "showing_one": "Showing {{count}} record",
+    "showing_other": "Showing {{count}} records",
+    "actions": "Actions",
+    "viewDetails": "View details",
+    "deleted": "Deleted",
+    "clearFilters": "Clear filters",
+    "platformAdmin": "Platform administrator",
+    "clinicAdmin": "Clinic administrator"
+  },
+  "dashboard": {
+    "title": "Doctor approval management",
+    "subtitle": "Hi, {{name}}. Here is what needs your attention today.",
+    "defaultName": "Admin",
+    "auditLogs": "Audit logs",
+    "countsError": "Couldn't load the doctor counts",
+    "new": "New",
+    "stats": {
+      "pending": "Pending account requests",
+      "pendingHint": "Awaiting your approval",
+      "pendingProfiles": "Pending profile reviews",
+      "pendingProfilesHint": "Submitted profiles to review",
+      "approved": "Approved doctors",
+      "rejected": "Rejected doctors"
+    },
+    "attentionTitle": "Needs your attention",
+    "tasks": {
+      "accounts_one": "{{count}} doctor registration is awaiting approval",
+      "accounts_other": "{{count}} doctor registrations are awaiting approval",
+      "accountsHint": "Approve or reject new doctor accounts so they can start receiving appointments.",
+      "accountsAction": "Review registrations",
+      "profiles_one": "{{count}} submitted profile is waiting for review",
+      "profiles_other": "{{count}} submitted profiles are waiting for review",
+      "profilesHint": "Approved profiles become visible to patients.",
+      "profilesAction": "Review profiles",
+      "noShows_one": "{{count}} patient repeatedly misses appointments",
+      "noShows_other": "{{count}} patients repeatedly miss appointments",
+      "noShowsHint": "They have {{threshold}} or more no-shows recorded. Review their history in Patient management.",
+      "noShowsAction": "Review no-shows"
+    },
+    "allClear": "You're all caught up",
+    "allClearHint": "No doctor registrations or profiles are waiting for review.",
+    "quickLinks": "Quick links",
+    "links": {
+      "doctors": "Doctor management",
+      "doctorsHint": "Approve registrations, review profiles, suspend or remove doctors.",
+      "patients": "Patient management",
+      "patientsHint": "Find patients, manage account access, track no-shows and see admin activity.",
+      "audit": "Audit logs",
+      "auditHint": "Every sensitive action: who did it, to what and when."
+    },
+    "activityTitle": "Recent activity",
+    "activityError": "Couldn't load recent activity",
+    "noActivity": "No activity recorded yet."
+  },
+  "doctors": {
+    "title": "Doctor management",
+    "subtitle": "Approve registrations, review submitted profiles and manage doctor accounts.",
+    "stats": {
+      "total": "Total doctors",
+      "pending": "Pending approval",
+      "pendingHint": "Click to review",
+      "active": "Active",
+      "suspended": "Suspended"
+    },
+    "profilesWaiting_one": "{{count}} doctor profile is waiting for review",
+    "profilesWaiting_other": "{{count}} doctor profiles are waiting for review",
+    "reviewProfiles": "Review profiles",
+    "accountsTitle": "Doctor accounts",
+    "profilesTitle": "Profile approvals",
+    "profilesHint": "Approved doctors submit their public profile here. It is shown to patients only after you approve it.",
+    "searchPlaceholder": "Search by name, email or specialisation...",
+    "searchProfiles": "Search profiles",
+    "filters": {
+      "label": "Filter by account status",
+      "all": "All",
+      "pending": "Pending",
+      "active": "Active",
+      "suspended": "Suspended",
+      "rejected": "Rejected"
+    },
+    "profileTabs": {
+      "PENDING_REVIEW": "Pending review",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected"
+    },
+    "columns": {
+      "doctor": "Doctor",
+      "specialisation": "Specialisation",
+      "experience": "Experience",
+      "clinic": "Clinic",
+      "registered": "Registered",
+      "status": "Status",
+      "fee": "Consultation fee",
+      "submitted": "Last updated"
+    },
+    "empty": "No doctors found",
+    "emptyFiltered": "No doctors match your search or filter.",
+    "emptyProfiles": {
+      "PENDING_REVIEW": "No profiles are waiting for review.",
+      "APPROVED": "No approved profiles found.",
+      "REJECTED": "No rejected profiles found."
+    },
+    "viewProfile": "View profile",
+    "drawer": {
+      "accountTitle": "Doctor details",
+      "profileTitle": "Profile review"
+    },
+    "fields": {
+      "email": "Email",
+      "phone": "Phone",
+      "specialisation": "Specialisation",
+      "experience": "Experience",
+      "fee": "Consultation fee",
+      "accountStatus": "Account status",
+      "profileStatus": "Profile status",
+      "clinic": "Clinic",
+      "registered": "Registered on",
+      "updated": "Last updated",
+      "id": "Doctor ID",
+      "qualifications": "Qualifications",
+      "bio": "Bio"
+    },
+    "actions": {
+      "approve": "Approve",
+      "reject": "Reject",
+      "suspend": "Suspend",
+      "activate": "Activate",
+      "delete": "Delete",
+      "approveProfile": "Approve profile",
+      "rejectProfile": "Reject profile"
+    },
+    "confirm": {
+      "approve": {
+        "title": "Approve Dr. {{name}}?",
+        "content": "The doctor will be able to sign in, complete their profile and receive appointments. They will be notified."
+      },
+      "reject": {
+        "title": "Reject Dr. {{name}}'s registration?",
+        "content": "The doctor will not be able to sign in and will be notified that the application was rejected."
+      },
+      "suspend": {
+        "title": "Suspend Dr. {{name}}?",
+        "content": "The doctor will be signed out and blocked from signing in until the account is activated again."
+      },
+      "activate": {
+        "title": "Activate Dr. {{name}}?",
+        "content": "The account will be active again and the doctor will be notified."
+      },
+      "delete": {
+        "title": "Permanently delete Dr. {{name}}?",
+        "content": "Personal data will be anonymized, availability removed and upcoming appointments cancelled. Past appointment and payment records are kept. This cannot be undone."
+      },
+      "approveProfile": {
+        "title": "Approve Dr. {{name}}'s profile?",
+        "content": "The profile will go live and patients will be able to find and book this doctor."
+      },
+      "rejectProfile": {
+        "title": "Reject Dr. {{name}}'s profile?",
+        "content": "The profile stays hidden and the doctor will be asked to review and resubmit it."
+      }
+    },
+    "success": {
+      "approve": "Dr. {{name}} has been approved.",
+      "reject": "Dr. {{name}}'s registration was rejected.",
+      "suspend": "Dr. {{name}} has been suspended.",
+      "activate": "Dr. {{name}} has been activated.",
+      "delete": "Dr. {{name}} has been deleted.",
+      "approveProfile": "Dr. {{name}}'s profile is now live.",
+      "rejectProfile": "Dr. {{name}}'s profile was rejected."
+    },
+    "errors": {
+      "action": "The action failed. Please try again.",
+      "load": "Failed to load doctors",
+      "loadProfiles": "Failed to load profiles"
+    }
+  },
+  "patients": {
+    "title": "Patient management",
+    "subtitle": "Find patients, manage account access and review recent admin activity.",
+    "stats": {
+      "total": "Total patients",
+      "active": "Active patients",
+      "suspended": "Suspended"
+    },
+    "clinicNoticeTitle": "Patient accounts are managed by platform administrators",
+    "clinicNotice": "Patients can book with any clinic, so their accounts are shared across the platform. You can view them here, but only platform administrators can suspend, activate or delete them.",
+    "superAdminOnly": "Only platform administrators can suspend, activate or delete patient accounts.",
+    "listTitle": "Patients",
+    "searchPlaceholder": "Search patient by name, email or phone...",
+    "filters": {
+      "label": "Filter by status",
+      "all": "All",
+      "ACTIVE": "Active",
+      "SUSPENDED": "Suspended",
+      "DELETED": "Deleted"
+    },
+    "columns": {
+      "patient": "Patient",
+      "email": "Email",
+      "phone": "Phone",
+      "status": "Status",
+      "joined": "Joined",
+      "noShows": "No-shows"
+    },
+    "fields": {
+      "id": "Patient ID",
+      "noShows": "No-shows"
+    },
+    "empty": "No patients found",
+    "emptyFiltered": "No patients match your search or filter.",
+    "drawerTitle": "Patient details",
+    "deletedNotice": "This account was deleted. Personal data has been anonymized; medical and payment records are kept.",
+    "activityTitle": "Activity log",
+    "refreshActivity": "Refresh activity log",
+    "noActivity": "No actions yet",
+    "actions": {
+      "suspend": "Suspend",
+      "activate": "Activate",
+      "delete": "Delete"
+    },
+    "confirm": {
+      "suspend": {
+        "title": "Suspend {{name}}?",
+        "content": "The patient will not be able to sign in or book appointments until the account is activated again."
+      },
+      "activate": {
+        "title": "Activate {{name}}?",
+        "content": "The patient will be able to sign in and book appointments again."
+      },
+      "delete": {
+        "title": "Permanently delete {{name}}?",
+        "content": "Personal data will be anonymized and upcoming appointments cancelled. Medical and payment records are kept. This cannot be undone."
+      }
+    },
+    "success": {
+      "suspend": "{{name}} has been suspended.",
+      "activate": "{{name}} has been activated.",
+      "delete": "{{name}} has been deleted."
+    },
+    "errors": {
+      "forbidden": "Only platform administrators can manage patient accounts.",
+      "action": "The action failed. Please try again.",
+      "delete": "Delete failed. Please try again.",
+      "load": "Failed to load patients",
+      "logs": "Couldn't load the activity log"
+    },
+    "tabs": {
+      "accounts": "Patient accounts",
+      "noShows": "No-show records"
+    },
+    "noShowFilters": {
+      "label": "Filter by no-shows",
+      "all": "All patients",
+      "has": "Has no-shows",
+      "repeat": "Repeat no-shows ({{threshold}}+)"
+    },
+    "viewNoShows": "View no-show records",
+    "repeatNotice": {
+      "title": "This patient repeatedly misses appointments",
+      "description_one": "{{count}} no-show recorded. Consider confirming upcoming visits with the patient in advance.",
+      "description_other": "{{count}} no-shows recorded. Consider confirming upcoming visits with the patient in advance."
+    }
+  },
+  "noShows": {
+    "count_one": "{{count}} no-show",
+    "count_other": "{{count}} no-shows",
+    "none": "None",
+    "repeatFlag": "Repeat no-show",
+    "repeatFlagHint": "{{threshold}} or more missed appointments",
+    "lastShort": "Last: {{date}}",
+    "introClinic": "Appointments your clinic's doctors marked as no-show. Patients with {{threshold}} or more no-shows are flagged as repeat no-shows.",
+    "introAll": "Appointments marked as no-show across all clinics. Patients with {{threshold}} or more no-shows are flagged as repeat no-shows.",
+    "summary": {
+      "total": "Total no-shows",
+      "totalHint": "Visits marked as no-show",
+      "patients": "Patients with no-shows",
+      "repeat": "Repeat no-show patients",
+      "repeatHint": "{{threshold}} or more no-shows"
+    },
+    "repeatTitle": "Repeat no-show patients",
+    "repeatEmpty": "No patient has {{threshold}} or more no-shows.",
+    "showPatient": "Show {{name}} in the patient list",
+    "recordsTitle": "No-show records",
+    "searchPlaceholder": "Search by patient, doctor or reason...",
+    "columns": {
+      "when": "Date & time",
+      "patient": "Patient",
+      "doctor": "Doctor",
+      "reason": "Reason for visit",
+      "markedAt": "Marked at"
+    },
+    "noReason": "No reason given",
+    "empty": "No no-shows recorded",
+    "emptyHint": "When a doctor marks a visit as a no-show, it will appear here.",
+    "emptyFiltered": "No no-show records match your search.",
+    "clearSearch": "Clear search",
+    "loadError": "Couldn't load the no-show records"
+  },
+  "audit": {
+    "title": "Audit logs",
+    "subtitle": "Every sensitive action: who did it, to what and when.",
+    "filtersLabel": "Audit log filters",
+    "actor": "Actor",
+    "allActors": "All actors",
+    "filterActorAria": "Filter by actor",
+    "action": "Action",
+    "filterActionAria": "Filter by action",
+    "actionPlaceholder": "e.g. DOCTOR_APPROVED",
+    "date": "Date",
+    "show": "Show",
+    "latest": "Latest {{count}}",
+    "dateHint": "The date filter applies to the latest {{count}} entries. Show more entries to look further back.",
+    "columns": {
+      "when": "When",
+      "actor": "Actor",
+      "action": "Action",
+      "target": "Target",
+      "details": "Details"
+    },
+    "filterByAction": "Show only this action",
+    "filterByActor": "Show only this actor",
+    "empty": "No audit logs recorded yet.",
+    "emptyFiltered": "No audit logs match these filters.",
+    "loadError": "Couldn't load the audit logs",
+    "actors": {
+      "ADMIN": "Admin",
+      "DOCTOR": "Doctor",
+      "PATIENT": "Patient",
+      "SYSTEM": "System"
+    },
+    "targets": {
+      "Doctor": "Doctor",
+      "Patient": "Patient",
+      "Payment": "Payment",
+      "Appointment": "Appointment",
+      "Review": "Review"
+    },
+    "actions": {
+      "DOCTOR_APPROVED": "Doctor approved",
+      "DOCTOR_REJECTED": "Doctor rejected",
+      "DOCTOR_PROFILE_APPROVED": "Doctor profile approved",
+      "DOCTOR_PROFILE_REJECTED": "Doctor profile rejected",
+      "DOCTOR_SUSPENDED": "Doctor suspended",
+      "DOCTOR_ACTIVATED": "Doctor activated",
+      "DOCTOR_DELETED": "Doctor deleted",
+      "PATIENT_SUSPENDED": "Patient suspended",
+      "PATIENT_ACTIVATED": "Patient activated",
+      "PATIENT_DELETED": "Patient deleted",
+      "PATIENT_SELF_DELETED": "Patient deleted own account",
+      "PAYMENT_REFUNDED": "Payment refunded"
+    }
+  }
+}

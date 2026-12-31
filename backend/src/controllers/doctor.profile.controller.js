@@ -1,5 +1,6 @@
 import prisma from "../lib/prisma.js";
 import { validationResult } from "express-validator";
+import { getDoctorRatingSummary } from "./review.controller.js";
 
 // GET /api/doctor/profile
 export const getProfile = async (req, res) => {
@@ -77,6 +78,12 @@ export const updateProfile = async (req, res) => {
       specialisation,
     } = req.body;
 
+    // An already-approved doctor stays live (and searchable/bookable) when they
+    // edit their profile. Only a first submission or a resubmission after
+    // rejection goes back into the review queue.
+    const nextProfileStatus =
+      doctor.profileStatus === "APPROVED" ? "APPROVED" : "PENDING_REVIEW";
+
     const updatedDoctor = await prisma.doctor.update({
       where: { id: req.user.id },
       data: {
@@ -86,7 +93,7 @@ export const updateProfile = async (req, res) => {
         ...(experience      !== undefined && { experience }),
         ...(consultationFee !== undefined && { consultationFee: parseFloat(consultationFee) }),
         ...(specialisation  !== undefined && { specialisation }),
-        profileStatus: "PENDING_REVIEW",   // ← always set on save
+        profileStatus: nextProfileStatus,
       },
       select: {
         id:             true,
@@ -108,7 +115,9 @@ export const updateProfile = async (req, res) => {
 
     return res.status(200).json({
       success: true,
-      message: "Profile submitted for review successfully.",
+      message: nextProfileStatus === "APPROVED"
+        ? "Profile updated successfully."
+        : "Profile submitted for review successfully.",
       doctor: updatedDoctor,
     });
   } catch (err) {
@@ -150,7 +159,10 @@ export const getPublicDoctorProfile = async (req, res) => {
       return res.status(404).json({ success: false, message: "Doctor not found" });
     }
 
-    return res.status(200).json({ success: true, doctor });
+    // Attach real, DB-derived rating summary (no fabricated numbers).
+    const rating = await getDoctorRatingSummary(parsedId);
+
+    return res.status(200).json({ success: true, doctor: { ...doctor, ...rating } });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ success: false, message: "Internal server error" });
@@ -187,7 +199,28 @@ export const getApprovedDoctors = async (req, res) => {
       orderBy: { createdAt: "desc" },
     });
 
-    return res.status(200).json({ success: true, doctors });
+    // Real rating summary per doctor in a single grouped query (no N+1, no fakes).
+    const ids = doctors.map((d) => d.id);
+    const grouped = ids.length
+      ? await prisma.review.groupBy({
+          by:     ["doctorId"],
+          where:  { doctorId: { in: ids } },
+          _avg:   { rating: true },
+          _count: { rating: true },
+        })
+      : [];
+    const byDoctor = new Map(grouped.map((g) => [g.doctorId, g]));
+
+    const withRatings = doctors.map((d) => {
+      const g = byDoctor.get(d.id);
+      return {
+        ...d,
+        averageRating: g?._avg.rating ? Math.round(g._avg.rating * 100) / 100 : 0,
+        reviewCount:   g?._count.rating ?? 0,
+      };
+    });
+
+    return res.status(200).json({ success: true, doctors: withRatings });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ success: false, message: "Internal server error" });

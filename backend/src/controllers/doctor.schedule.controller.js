@@ -1,4 +1,6 @@
 import prisma from "../lib/prisma.js";
+import { slotToMinutes } from "../lib/slots.js";
+import { getNoShowStats, noShowFields } from "../lib/noShows.js";
 
 // GET /api/doctor/schedule?startDate=2026-04-14&endDate=2026-04-20
 export const getWeeklySchedule = async (req, res) => {
@@ -44,6 +46,8 @@ export const getWeeklySchedule = async (req, res) => {
       }),
     ]);
 
+    const noShows = await getNoShowStats(appointments.map((a) => a.patientId), req.user.clinicId);
+
     const formattedAppointments = appointments.map((appt) => ({
       id:              appt.id,
       patientId:       appt.patient.id,
@@ -55,6 +59,7 @@ export const getWeeklySchedule = async (req, res) => {
       status:          appt.status,
       notes:           appt.notes || null,
       rejectionReason: appt.rejectionReason,
+      ...noShowFields(noShows, appt.patientId),
     }));
 
     return res.status(200).json({
@@ -82,15 +87,28 @@ export const blockSlot = async (req, res) => {
 
   try {
     const slotDate = new Date(`${date}T00:00:00.000Z`);
+    const endOfDay = new Date(`${date}T23:59:59.999Z`);
 
-    // Check for conflicting appointments
-    const conflict = await prisma.appointment.findFirst({
+    // Reject blocking a range that already contains a non-cancelled booking.
+    // Appointment times are stored as "hh:mm AM/PM"; the block range is 24h
+    // "HH:MM", so compare in minutes-since-midnight.
+    const [bsh, bsm] = String(startTime).split(":").map(Number);
+    const [beh, bem] = String(endTime).split(":").map(Number);
+    const blockStart = bsh * 60 + bsm;
+    const blockEnd   = beh * 60 + bem;
+
+    const sameDayAppointments = await prisma.appointment.findMany({
       where: {
         doctorId,
-        date:   slotDate,
-        time:   { in: [startTime] },
+        date:   { gte: slotDate, lte: endOfDay },
         status: { notIn: ["CANCELLED"] },
       },
+      select: { time: true },
+    });
+
+    const conflict = sameDayAppointments.some((a) => {
+      const mins = slotToMinutes(a.time);
+      return mins !== null && mins >= blockStart && mins < blockEnd;
     });
 
     if (conflict) {

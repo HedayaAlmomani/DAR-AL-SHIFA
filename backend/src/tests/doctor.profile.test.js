@@ -1,3 +1,4 @@
+import { getDefaultClinicId } from "./test-setup.js";
 import request from "supertest";
 import app from "../app.js";
 import prisma from "../lib/prisma.js";
@@ -6,15 +7,19 @@ import jwt from "jsonwebtoken";
 
 let doctorToken;
 let doctorId;
+let patientToken;
 
 beforeAll(async () => {
   await prisma.doctor.deleteMany({
     where: { email: { in: ["profiletest@doctor.com", "pending-profile@doctor.com"] } }
   });
+  await prisma.patient.deleteMany({ where: { email: "profiletest@patient.com" } });
 
   const hashedPassword = await bcrypt.hash("Test1234", 10);
+  const clinicId = await getDefaultClinicId();
   const doctor = await prisma.doctor.create({
     data: {
+      clinicId,
       firstName:     "Test",
       lastName:      "Doctor",
       email:         "profiletest@doctor.com",
@@ -22,7 +27,7 @@ beforeAll(async () => {
       phone:         "0771234567",
       specialisation:"Cardiology",
       status:        "APPROVED",
-      profileStatus: "APPROVED",   // ← NEW: required for public endpoints + PUT
+      profileStatus: "APPROVED",
     }
   });
 
@@ -32,12 +37,30 @@ beforeAll(async () => {
     process.env.JWT_SECRET,
     { expiresIn: "7d" }
   );
+
+  // A real patient account, used to verify role authorization is enforced.
+  const patient = await prisma.patient.create({
+    data: {
+      clinicId,
+      firstName: "Test",
+      lastName:  "Patient",
+      email:     "profiletest@patient.com",
+      password:  hashedPassword,
+      phone:     "0771234588",
+    }
+  });
+  patientToken = jwt.sign(
+    { id: patient.id, email: patient.email, role: "patient" },
+    process.env.JWT_SECRET,
+    { expiresIn: "7d" }
+  );
 });
 
 afterAll(async () => {
   await prisma.doctor.deleteMany({
     where: { email: { in: ["profiletest@doctor.com", "pending-profile@doctor.com"] } }
   });
+  await prisma.patient.deleteMany({ where: { email: "profiletest@patient.com" } });
   await prisma.$disconnect();
 });
 
@@ -81,12 +104,6 @@ describe("GET /api/doctor/profile", () => {
   });
 
   it("should return 403 with patient token", async () => {
-    const patientToken = jwt.sign(
-      { id: 999, email: "patient@test.com", role: "patient" },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
-    );
-
     const res = await request(app)
       .get("/api/doctor/profile")
       .set("Authorization", `Bearer ${patientToken}`);
@@ -106,7 +123,9 @@ describe("PUT /api/doctor/profile", () => {
 
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
-    expect(res.body.message).toBe("Profile submitted for review successfully."); // ← updated
+    // Editing an already-approved profile keeps it live (no re-review), so the
+    // message reflects a plain update rather than a re-submission.
+    expect(res.body.message).toBe("Profile updated successfully.");
     expect(res.body.doctor.bio).toBe("Experienced cardiologist with 10 years of practice");
     expect(res.body.doctor.qualifications).toBe("MBBS, MD Cardiology");
     expect(res.body.doctor.consultationFee).toBe(2500);
@@ -330,8 +349,10 @@ describe("GET /api/doctors/:id (public)", () => {
 
   it("should return 404 for pending doctor on public endpoint", async () => {
     const hashedPassword = await bcrypt.hash("Test1234", 10);
+const clinicId = await getDefaultClinicId();
     const pendingDoctor = await prisma.doctor.create({
       data: {
+        clinicId,
         firstName:      "Pending",
         lastName:       "Doctor",
         email:          "pending-profile@doctor.com",

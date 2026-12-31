@@ -1,4 +1,5 @@
 import prisma from "../lib/prisma.js";
+import { getNoShowStats, noShowFields } from "../lib/noShows.js";
 
 // GET /api/doctor/dashboard
 export const getDashboardStats = async (req, res) => {
@@ -43,14 +44,18 @@ export const getDashboardStats = async (req, res) => {
       orderBy: { time: "asc" },
     });
 
+    const noShows = await getNoShowStats(todayAppointments.map((a) => a.patientId), req.user.clinicId);
+
     const schedule = todayAppointments.map(apt => ({
       id:        apt.id,
       patientId: apt.patientId,
       name:      `${apt.patient.firstName} ${apt.patient.lastName}`,
+      date:      apt.date,
       time:      formatTime(apt.time),
       reason:    apt.reason,
       notes:     apt.notes || null,
       status:    formatStatus(apt.status),
+      ...noShowFields(noShows, apt.patientId),
     }));
 
     return res.status(200).json({
@@ -76,6 +81,8 @@ export const getDashboardStats = async (req, res) => {
 
 function formatTime(time) {
   if (!time) return "";
+  // Bookings already store "09:00 AM"; only 24-hour values ("14:30") need converting.
+  if (/\b(AM|PM)\b/i.test(time)) return time.trim();
   const [hours, minutes] = time.split(":");
   const h      = parseInt(hours);
   const ampm   = h >= 12 ? "PM" : "AM";
@@ -90,6 +97,7 @@ function formatStatus(status) {
     COMPLETED: "Completed",
     CANCELLED: "Cancelled",
     MISSED:    "Missed",
+    PAID:      "Paid",
   };
   return map[status] || status;
 }

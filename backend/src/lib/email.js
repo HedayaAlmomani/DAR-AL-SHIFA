@@ -14,7 +14,7 @@ const transporter = nodemailer.createTransport({
 export const sendReminderEmail = async ({ to, subject, html }) => {
   try {
     await transporter.sendMail({
-      from: `"MediCare" <${process.env.EMAIL_USER}>`,
+      from: `"Dar Al Shifa" <${process.env.EMAIL_USER}>`,
       to,
       subject,
       html,
@@ -28,7 +28,7 @@ export const sendReminderEmail = async ({ to, subject, html }) => {
 export const sendEmail = async ({ to, subject, html }) => {
   try {
     await transporter.sendMail({
-      from: `"MediCare" <${process.env.EMAIL_USER}>`,
+      from: `"Dar Al Shifa" <${process.env.EMAIL_USER}>`,
       to,
       subject,
       html,

@@ -1,0 +1,13 @@
+{
+  "title": "Settings", "subtitle": "Personalise how Dar Al Shifa looks and feels on this device.",
+  "appearance": "Appearance", "appearanceHint": "Choose a light or dark interface.",
+  "light": "Light", "dark": "Dark",
+  "language": "Language", "languageHint": "Arabic switches the layout to right-to-left.",
+  "colors": "Brand colours", "colorsHint": "Pick from the presets or choose any custom colour.",
+  "primaryColor": "Primary colour", "primaryHint": "Buttons, links and highlights.",
+  "secondaryColor": "Secondary colour", "secondaryHint": "Accents, gradients and charts.",
+  "custom": "Custom", "resetColors": "Restore default colours", "preview": "Live preview",
+  "previewTitle": "Upcoming appointment", "previewText": "Dr. Sarah Lee · Cardiology · Tomorrow, 10:30 AM",
+  "previewPrimary": "Primary button", "previewSecondary": "Secondary accent",
+  "saved": "Preferences saved", "localNote": "These preferences are saved in this browser."
+}

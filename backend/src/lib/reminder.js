@@ -48,7 +48,7 @@ const sendReminders = async () => {
 
       await sendReminderEmail({
         to:      appt.patient.email,
-        subject: "Appointment Reminder — MediCare",
+        subject: "Appointment Reminder — Dar Al Shifa",
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <h2 style="color: #2563eb;">Appointment Reminder</h2>
@@ -61,14 +61,14 @@ const sendReminders = async () => {
               <p><strong>Time:</strong> ${timeStr}</p>
             </div>
             <p>Please arrive 10 minutes early. If you need to cancel or reschedule, please do so as soon as possible.</p>
-            <p>Thank you,<br/>MediCare Team</p>
+            <p>Thank you,<br/>Dar Al Shifa Team</p>
           </div>
         `,
       });
 
       await sendReminderEmail({
         to:      appt.doctor.email,
-        subject: "Appointment Reminder — MediCare",
+        subject: "Appointment Reminder — Dar Al Shifa",
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <h2 style="color: #2563eb;">Appointment Reminder</h2>
@@ -79,7 +79,7 @@ const sendReminders = async () => {
               <p><strong>Date:</strong> ${dateStr}</p>
               <p><strong>Time:</strong> ${timeStr}</p>
             </div>
-            <p>Thank you,<br/>MediCare Team</p>
+            <p>Thank you,<br/>Dar Al Shifa Team</p>
           </div>
         `,
       });

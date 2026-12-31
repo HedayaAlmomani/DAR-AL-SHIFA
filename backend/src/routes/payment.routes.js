@@ -1,8 +1,6 @@
 import { Router } from "express";
-import { body }   from "express-validator";
 import { authenticate, authorizePatient } from "../middlewares/auth.middleware.js";
-import { makePayment, getPaymentByAppointment, getMyPayments, refundPayment } from "../controllers/payment.controller.js";
-import validate from "../middlewares/validate.middleware.js";
+import { getPaymentByAppointment, getMyPayments, refundPayment } from "../controllers/payment.controller.js";
 
 const router = Router();
 
@@ -10,82 +8,11 @@ const router = Router();
  * @swagger
  * tags:
  *   name: Payments
- *   description: Patient billing and payment endpoints
+ *   description: Patient payment history (payments are made at the clinic)
  */
 
-/**
- * @swagger
- * /api/payments:
- *   post:
- *     summary: Make a payment for an appointment
- *     tags: [Payments]
- *     security:
- *       - bearerAuth: []
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required: [appointmentId, cardName, cardNumber, expiry, cvv]
- *             properties:
- *               appointmentId:
- *                 type: integer
- *                 example: 1
- *               cardName:
- *                 type: string
- *                 example: John Doe
- *               cardNumber:
- *                 type: string
- *                 example: "4111111111111111"
- *               expiry:
- *                 type: string
- *                 example: "12/26"
- *               cvv:
- *                 type: string
- *                 example: "123"
- *     responses:
- *       201:
- *         description: Payment successful
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 success:
- *                   type: boolean
- *                 payment:
- *                   type: object
- *                   properties:
- *                     id:
- *                       type: integer
- *                     amount:
- *                       type: number
- *                     cardLast4:
- *                       type: string
- *                     status:
- *                       type: string
- *                     paidAt:
- *                       type: string
- *       400:
- *         description: Validation error or already paid
- *       401:
- *         description: Unauthorized
- */
-router.post(
-  "/",
-  authenticate,
-  authorizePatient,
-  [
-    body("appointmentId").notEmpty().withMessage("Appointment ID is required"),
-    body("cardName").notEmpty().withMessage("Card name is required"),
-    body("cardNumber").notEmpty().withMessage("Card number is required"),
-    body("expiry").notEmpty().withMessage("Expiry is required"),
-    body("cvv").notEmpty().withMessage("CVV is required"),
-  ],
-  validate,
-  makePayment
-);
+// POST /api/payments (online card payment) was removed: patients pay at the clinic and the
+// doctor records the payment when completing the visit. History and refund endpoints remain.
 
 /**
  * @swagger

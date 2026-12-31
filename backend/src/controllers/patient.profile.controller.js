@@ -1,4 +1,5 @@
 import prisma from "../lib/prisma.js";
+import { NO_SHOW_STATUS, REPEAT_NO_SHOW_THRESHOLD } from "../lib/noShows.js";
 
 // GET /api/patient/profile
 export const getPatientProfile = async (req, res) => {
@@ -21,7 +22,33 @@ export const getPatientProfile = async (req, res) => {
       return res.status(404).json({ success: false, message: "Patient not found" });
     }
 
-    return res.status(200).json({ success: true, patient });
+    // Appointments the patient did not attend (marked as no-show by the doctor).
+    const missed = await prisma.appointment.findMany({
+      where:   { patientId: req.user.id, status: NO_SHOW_STATUS },
+      orderBy: { date: "desc" },
+      select: {
+        id:   true,
+        date: true,
+        time: true,
+        doctor: { select: { firstName: true, lastName: true, specialisation: true } },
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      patient: {
+        ...patient,
+        noShowCount:  missed.length,
+        repeatNoShow: missed.length >= REPEAT_NO_SHOW_THRESHOLD,
+        noShows: missed.slice(0, 10).map((a) => ({
+          appointmentId:  a.id,
+          date:           a.date,
+          time:           a.time,
+          doctorName:     `Dr. ${a.doctor.firstName} ${a.doctor.lastName}`,
+          specialisation: a.doctor.specialisation,
+        })),
+      },
+    });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ success: false, message: "Internal server error" });

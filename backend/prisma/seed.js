@@ -7,18 +7,27 @@ async function main() {
 
   const hashed = await bcryptjs.hash(password, 10);
 
+  // Ensure a default clinic exists (also created by the multi-tenancy migration).
+  await prisma.clinic.upsert({
+    where:  { slug: "default" },
+    update: {},
+    create: { name: "Default Clinic", slug: "default", status: "ACTIVE" },
+  });
+
+  // The bootstrap admin is a platform super-admin (no clinic, manages all).
   await prisma.admin.upsert({
     where:  { email },
-    update: {},
+    update: { isSuperAdmin: true },
     create: {
       email,
       password:  hashed,
       firstName: "Admin",
       lastName:  "User",
+      isSuperAdmin: true,
     },
   });
 
-  console.log(`✅ Admin seeded → ${email}`);  
+  console.log(`✅ Super-admin seeded → ${email}`);
 }
 
 main()

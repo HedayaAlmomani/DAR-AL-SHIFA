@@ -7,6 +7,7 @@ import {
   addAppointmentNotes,
   getPatientNotes,
   completeAppointment,
+  markNoShow,
 } from "../controllers/doctor.appointment.controller.js";
 import validate from "../middlewares/validate.middleware.js";
 
@@ -178,7 +179,44 @@ router.get("/patients/:patientId/notes", authenticate, authorizeDoctor, getPatie
  * @swagger
  * /api/doctor/appointments/{id}/complete:
  *   patch:
- *     summary: Mark an appointment as complete
+ *     summary: Mark an appointment as complete (the patient attended and paid at the clinic)
+ *     description: Records the face-to-face payment (consultation fee) unless the appointment was already paid online.
+ *     tags: [Doctor Appointments]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       required: false
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               paymentMethod:
+ *                 type: string
+ *                 enum: [CASH, CARD]
+ *                 default: CASH
+ *     responses:
+ *       200:
+ *         description: Appointment marked as complete
+ *       404:
+ *         description: Appointment not found
+ *       401:
+ *         description: Unauthorized
+ */
+router.patch("/appointments/:id/complete", authenticate, authorizeDoctor, completeAppointment);
+
+/**
+ * @swagger
+ * /api/doctor/appointments/{id}/no-show:
+ *   patch:
+ *     summary: Mark a confirmed appointment as a no-show (the patient did not attend)
+ *     description: Allowed on or after the appointment date. Stored with the MISSED status and counted in the patient's no-show record.
  *     tags: [Doctor Appointments]
  *     security:
  *       - bearerAuth: []
@@ -190,12 +228,14 @@ router.get("/patients/:patientId/notes", authenticate, authorizeDoctor, getPatie
  *           type: integer
  *     responses:
  *       200:
- *         description: Appointment marked as complete
+ *         description: Appointment marked as no-show; returns the patient's updated noShowCount
+ *       400:
+ *         description: Not a confirmed appointment, or the appointment date is in the future
  *       404:
  *         description: Appointment not found
  *       401:
  *         description: Unauthorized
  */
-router.patch("/appointments/:id/complete", authenticate, authorizeDoctor, completeAppointment);
+router.patch("/appointments/:id/no-show", authenticate, authorizeDoctor, markNoShow);
 
 export default router;

@@ -1,7 +1,9 @@
 import bcrypt from "bcryptjs";
 import jwt    from "jsonwebtoken";
 import prisma from "../lib/prisma.js";
+import { paymentMethod } from "../lib/noShows.js";
 import { validationResult } from "express-validator";
+import { resolveSignupClinic } from "../lib/tenant.js";
 
 const INVALID_CREDENTIALS_RESPONSE = {
   success: false,
@@ -18,10 +20,20 @@ export const registerDoctor = async (req, res) => {
   const { firstName, lastName, email, password, phone, specialisation } = req.body;
 
   try {
+    // Which clinic is this doctor applying to? Defaults to the default clinic.
+    const clinicId = await resolveSignupClinic({
+      clinicId:   req.body.clinicId,
+      clinicSlug: req.body.clinicSlug,
+    });
+    if (!clinicId) {
+      return res.status(400).json({ success: false, message: "Invalid or unknown clinic" });
+    }
+
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const doctor = await prisma.doctor.create({
       data: {
+        clinicId,
         firstName,
         lastName,
         email,
@@ -96,8 +108,15 @@ export const loginDoctor = async (req, res) => {
       });
     }
 
+    if (doctor.status === "SUSPENDED") {
+      return res.status(403).json({
+        success: false,
+        message: "Your account has been suspended. Please contact support."
+      });
+    }
+
     const token = jwt.sign(
-      { id: doctor.id, email: doctor.email, role: "doctor" },
+      { id: doctor.id, email: doctor.email, role: "doctor", tv: doctor.tokenVersion, clinicId: doctor.clinicId },
       jwtSecret,
       { expiresIn: "7d" }
     );
@@ -114,6 +133,7 @@ export const loginDoctor = async (req, res) => {
         phone:        doctor.phone,
         profilePhoto: doctor.profilePhoto,
         role:         "doctor",
+        clinicId:     doctor.clinicId,
       },
     });
 
@@ -127,10 +147,13 @@ export const getDoctorEarnings = async (req, res) => {
   const doctorId = req.user.id;
 
   try {
+    // Every visit with a recorded payment: paid at the clinic when it was marked completed,
+    // or paid through the old online checkout. Refunded payments are excluded.
     const appointments = await prisma.appointment.findMany({
       where: {
         doctorId,
-        status: "PAID",
+        status:  { in: ["PAID", "COMPLETED"] },
+        payment: { is: { status: "SUCCESS" } },
       },
       include: {
         payment: true,
@@ -155,6 +178,7 @@ export const getDoctorEarnings = async (req, res) => {
             month: "short", day: "numeric", year: "numeric",
           }),
       amount: appt.payment?.amount ?? 0,
+      method: paymentMethod(appt.payment),
       status: "Paid",
     }));
 

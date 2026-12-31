@@ -1,0 +1,117 @@
+/* ---------- Billing shared ---------- */
+.billing-amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.billing-invoice-no { font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: 0.01em; }
+
+.billing-detail-panel {
+  border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+  background: color-mix(in srgb, var(--app-text) 4%, transparent);
+}
+.billing-detail-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.billing-detail-row > :first-child { color: var(--app-text-secondary); }
+.billing-detail-row > :last-child { text-align: end; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+
+.billing-fee-rows { display: flex; flex-direction: column; gap: 10px; }
+.billing-fee-total {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+  padding-top: 12px; border-top: 1px dashed var(--app-border); font-weight: 600; font-size: 16px;
+}
+.billing-fee-total .billing-amount { font-size: 20px; color: var(--app-primary); }
+
+.billing-icon-badge {
+  width: 56px; height: 56px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 24px;
+}
+
+.billing-mobile-card .ant-card-body { padding: 16px; }
+.billing-due-row { padding: 12px 14px; border: 1px solid var(--app-border); border-radius: 12px; }
+.billing-method { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0 4px; }
+
+/* ---------- Pay at the clinic ---------- */
+.clinic-pay-panel {
+  display: flex; align-items: flex-start; gap: 14px; padding: 16px 18px; border-radius: 14px; text-align: start;
+  border: 1px solid color-mix(in srgb, var(--app-secondary) 30%, transparent);
+  background: color-mix(in srgb, var(--app-secondary) 8%, transparent);
+}
+.clinic-pay-panel__icon {
+  flex-shrink: 0; width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 22px; color: var(--app-secondary); background: color-mix(in srgb, var(--app-secondary) 14%, transparent);
+}
+
+/* ---------- Invoice paper ----------
+   The invoice is a paper document: it stays light in dark mode and prints on white,
+   so it defines its own light palette instead of using the app theme variables. */
+.invoice-print-root { max-width: 860px; margin: 0 auto; }
+.invoice-paper {
+  --app-text: rgba(0, 0, 0, 0.88);
+  --app-text-secondary: rgba(0, 0, 0, 0.56);
+  --app-border: #e6e9ef;
+  --app-bg-container: #ffffff;
+  --app-primary-bg: color-mix(in srgb, var(--app-primary) 9%, #ffffff);
+  position: relative; overflow: hidden;
+  background: #ffffff; color: var(--app-text);
+  border-radius: 16px; border: 1px solid var(--app-border);
+  box-shadow: var(--app-shadow);
+  padding: 40px 44px 32px;
+}
+.invoice-paper::before {
+  content: ''; position: absolute; inset-inline: 0; top: 0; height: 6px; background: var(--app-gradient);
+}
+.invoice-paper__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap; }
+.invoice-paper__title { font-size: 30px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; margin: 0; color: var(--app-text); }
+.invoice-paper__meta { text-align: end; display: flex; flex-direction: column; gap: 4px; }
+.invoice-paper__muted { color: var(--app-text-secondary); font-size: 13px; }
+.invoice-paper__rule { border: 0; border-top: 1px solid var(--app-border); margin: 28px 0; }
+.invoice-paper__parties { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 40px; }
+.invoice-paper__section-title { font-size: 12px; font-weight: 600; color: var(--app-primary); margin-bottom: 8px; letter-spacing: 0.02em; }
+.invoice-paper__strong { font-weight: 600; font-size: 15px; color: var(--app-text); }
+
+.invoice-lines { width: 100%; border-collapse: collapse; font-size: 14px; }
+.invoice-lines th {
+  text-align: start; font-weight: 600; font-size: 12px; color: var(--app-text-secondary); padding: 10px 12px;
+  background: var(--app-primary-bg); border-bottom: 1px solid var(--app-border);
+}
+.invoice-lines th:last-child, .invoice-lines td:last-child { text-align: end; }
+.invoice-lines td { padding: 14px 12px; border-bottom: 1px solid var(--app-border); vertical-align: top; }
+.invoice-lines tbody tr:last-child td { border-bottom: 0; }
+
+.invoice-summary { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; margin-top: 16px; }
+.invoice-totals { margin-inline-start: auto; width: min(320px, 100%); display: flex; flex-direction: column; gap: 10px; }
+.invoice-totals__row { display: flex; justify-content: space-between; gap: 16px; }
+.invoice-totals__row--grand {
+  padding-top: 12px; border-top: 2px solid var(--app-text); font-weight: 700; font-size: 17px;
+}
+.invoice-paper__footer { margin-top: 32px; padding-top: 18px; border-top: 1px dashed var(--app-border); text-align: center; }
+
+.invoice-stamp {
+  display: inline-block; margin-inline-start: 12px; transform: rotate(-10deg);
+  border: 3px solid currentColor; border-radius: 10px; padding: 6px 18px; text-align: center;
+  font-weight: 800; font-size: 26px; letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.1;
+  opacity: 0.85; pointer-events: none; mix-blend-mode: multiply;
+}
+.invoice-stamp small { display: block; font-size: 10px; letter-spacing: 0.04em; font-weight: 600; text-transform: none; }
+.invoice-stamp--paid { color: #15803d; }
+.invoice-stamp--refunded { color: #7e22ce; }
+/* Letter-spacing breaks the joined letters of Arabic script. */
+[dir='rtl'] .invoice-stamp, [dir='rtl'] .invoice-paper__section-title { letter-spacing: 0; }
+
+@media (max-width: 767px) {
+  .invoice-paper { padding: 28px 18px 22px; border-radius: 14px; }
+  .invoice-paper__title { font-size: 24px; }
+  .invoice-paper__parties { grid-template-columns: 1fr; }
+  .invoice-paper__meta { text-align: start; }
+  .invoice-stamp { font-size: 20px; margin-inline-start: 4px; }
+  .invoice-lines th, .invoice-lines td { padding-inline: 8px; }
+}
+
+@media print {
+  @page { size: A4; margin: 14mm; }
+  body:has(.invoice-print-root),
+  body:has(.invoice-print-root) .ant-layout,
+  body:has(.invoice-print-root) .ant-layout-content,
+  body:has(.invoice-print-root) .app-root { background: #ffffff !important; }
+  .invoice-print-root { max-width: none; margin: 0; }
+  .invoice-paper { box-shadow: none; border: 0; border-radius: 0; padding: 8px 0 0; }
+  .invoice-paper, .invoice-paper * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .invoice-paper__parties { grid-template-columns: 1fr 1fr; }
+  .invoice-stamp { mix-blend-mode: normal; }
+  .invoice-summary { flex-wrap: nowrap; }
+}

@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import prisma from "../lib/prisma.js";
+import { anonymizePatient } from "../lib/retention.js";
 
 const INVALID_CREDENTIALS_RESPONSE = {
   success: false,
@@ -54,11 +55,19 @@ export const loginPatient = async (req, res) => {
     const isPasswordCorrect = await bcrypt.compare(password, patient.password);
     if (!isPasswordCorrect) return res.status(401).json(INVALID_CREDENTIALS_RESPONSE);
 
+    if (patient.status === "SUSPENDED") {
+      return res.status(403).json({
+        success: false,
+        message: "Your account has been suspended. Please contact support.",
+      });
+    }
+
     const token = jwt.sign(
       {
         id:    patient.id,
         email: patient.email,
         role:  "patient",
+        tv:    patient.tokenVersion,
       },
       process.env.JWT_SECRET,
       { expiresIn: "7d" }
@@ -101,10 +110,14 @@ export const deletePatient = async (req, res) => {
       });
     }
 
-    await prisma.$transaction([
-      prisma.appointment.deleteMany({ where: { patientId } }),
-      prisma.patient.delete({ where: { id: patientId } }),
-    ]);
+    // Anonymize in place rather than hard-delete: appointments and payments are
+    // medical/financial records that must be retained.
+    await anonymizePatient(
+      prisma,
+      patientId,
+      { actorType: "PATIENT", actorId: patientId, actorName: patient.email },
+      { selfInitiated: true },
+    );
 
     return res.status(200).json({
       success: true,

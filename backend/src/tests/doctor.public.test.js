@@ -1,3 +1,4 @@
+import { getDefaultClinicId } from "./test-setup.js";
 import request from "supertest";
 import app     from "../app.js";
 import prisma  from "../lib/prisma.js";
@@ -22,8 +23,10 @@ beforeAll(async () => {
   const hashed = await bcryptjs.hash("Test1234", 10);
 
   // Doctor 1 — APPROVED account + APPROVED profile
+const clinicId = await getDefaultClinicId();
   const doc1 = await prisma.doctor.create({
     data: {
+      clinicId,
       firstName:      "Public",
       lastName:       "Cardio",
       email:          "public.cardio@doctor.com",
@@ -43,6 +46,7 @@ beforeAll(async () => {
   // Doctor 2 — APPROVED account + APPROVED profile, different specialisation
   const doc2 = await prisma.doctor.create({
     data: {
+      clinicId,
       firstName:      "Public",
       lastName:       "Neuro",
       email:          "public.neuro@doctor.com",
@@ -62,6 +66,7 @@ beforeAll(async () => {
   // Doctor 3 — PENDING account (should NOT appear in public listing)
   await prisma.doctor.create({
     data: {
+      clinicId,
       firstName:      "Public",
       lastName:       "Pending",
       email:          "public.pending@doctor.com",

@@ -1,3 +1,4 @@
+import { getDefaultClinicId } from "./test-setup.js";
 import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import request from "supertest";
 import app     from "../app.js";
@@ -11,11 +12,20 @@ let doctorId;
 let patientId;
 let appointmentId;
 
+// A YYYY-MM-DD date N days from today (UTC), so bookings are always future.
+const futureDate = (n) => {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
 beforeAll(async () => {
   const hashed = await bcrypt.hash("Test@1234", 10);
 
+const clinicId = await getDefaultClinicId();
   const doctor = await prisma.doctor.create({
     data: {
+      clinicId,
       firstName:      "Test",
       lastName:       "Doctor",
       email:          "testdoctor@docappt.com",
@@ -35,6 +45,7 @@ beforeAll(async () => {
 
   const patient = await prisma.patient.create({
     data: {
+      clinicId,
       firstName: "Test",
       lastName:  "Patient",
       email:     "testpatient@docappt.com",
@@ -48,6 +59,13 @@ beforeAll(async () => {
     process.env.JWT_SECRET,
     { expiresIn: "1d" }
   );
+
+  // Availability every day 09:00–17:00 so the rebooking flow passes validation.
+  await prisma.availability.createMany({
+    data: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"].map((day) => ({
+      doctorId, day, startTime: "09:00", endTime: "17:00", isActive: true,
+    })),
+  });
 
   const appt = await prisma.appointment.create({
     data: {
@@ -66,6 +84,7 @@ afterAll(async () => {
   await prisma.appointment.deleteMany({
     where: { OR: [{ patientId }, { doctorId }] }
   });
+  await prisma.availability.deleteMany({ where: { doctorId } });
   await prisma.doctor.deleteMany({
     where: { email: "testdoctor@docappt.com" }
   });
@@ -250,11 +269,12 @@ describe("PATCH /api/doctor/appointments/:id/status", () => {
   });
 
   it("should make rejected slot available again for rebooking", async () => {
+    const date = futureDate(30);
     const appt = await prisma.appointment.create({
       data: {
         patientId,
         doctorId,
-        date:   new Date("2026-12-15T00:00:00.000Z"),
+        date:   new Date(`${date}T00:00:00.000Z`),
         time:   "02:00 PM",
         status: "PENDING",
       },
@@ -271,7 +291,7 @@ describe("PATCH /api/doctor/appointments/:id/status", () => {
 
     // Verify slot not in booked slots
     const slotsRes = await request(app)
-      .get(`/api/appointments/booked-slots/${doctorId}/2026-12-15`);
+      .get(`/api/appointments/booked-slots/${doctorId}/${date}`);
     expect(slotsRes.body.bookedSlots).not.toContain("02:00 PM");
 
     // Verify slot can be rebooked
@@ -280,7 +300,7 @@ describe("PATCH /api/doctor/appointments/:id/status", () => {
       .set("Authorization", `Bearer ${patientToken}`)
       .send({
         doctorId,
-        date:   "2026-12-15",
+        date,
         time:   "02:00 PM",
         reason: "Rebook after cancellation",
       });

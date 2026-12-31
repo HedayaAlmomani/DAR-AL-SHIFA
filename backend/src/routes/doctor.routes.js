@@ -1,6 +1,7 @@
 import express      from "express";
 import { registerDoctor, loginDoctor } from "../controllers/doctor.controller.js";
 import { body }     from "express-validator";
+import { authLimiter } from "../middlewares/rateLimit.middleware.js";
 
 const router = express.Router();
 
@@ -134,6 +135,6 @@ router.post("/register", registerValidation, registerDoctor);
  *       403:
  *         description: Account not approved yet
  */
-router.post("/login", loginValidation, loginDoctor);
+router.post("/login", authLimiter, loginValidation, loginDoctor);
 
 export default router;

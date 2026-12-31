@@ -59,13 +59,13 @@ router.get(
  * @swagger
  * /api/appointments/outstanding:
  *   get:
- *     summary: Get outstanding balance for patient
+ *     summary: Confirmed visits still to be paid at the clinic (consultation fee due at the visit)
  *     tags: [Appointments]
  *     security:
  *       - bearerAuth: []
  *     responses:
  *       200:
- *         description: Outstanding balance returned
+ *         description: "{ payAtClinic: true, totalOutstanding, unpaidAppointments: [{ id, doctorName, totalAmount, date, time, daysUntilVisit }] }"
  *         content:
  *           application/json:
  *             schema:

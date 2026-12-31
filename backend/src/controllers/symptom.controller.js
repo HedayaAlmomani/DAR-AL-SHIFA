@@ -42,7 +42,7 @@ export const analyseSymptoms = async (req, res) => {
     const groq = getGroqClient();
 
     const completion = await groq.chat.completions.create({
-      model:    "llama-3.3-70b-versatile",
+      model:    "openai/gpt-oss-120b",
       messages: [
         {
           role:    "system",
@@ -63,7 +63,10 @@ export const analyseSymptoms = async (req, res) => {
         },
       ],
       temperature:     0.2,
-      max_tokens:      500,
+      // Reasoning model: leave headroom so reasoning can't truncate the JSON answer
+      reasoning_effort:      "low",
+      include_reasoning:     false,
+      max_completion_tokens: 2000,
       response_format: { type: "json_object" },
     });
 

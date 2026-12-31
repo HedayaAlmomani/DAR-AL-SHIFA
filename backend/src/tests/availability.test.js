@@ -1,3 +1,4 @@
+import { getDefaultClinicId } from "./test-setup.js";
 import request from "supertest";
 import app from "../app.js";
 import prisma from "../lib/prisma.js";
@@ -6,15 +7,21 @@ import jwt from "jsonwebtoken";
 
 let doctorToken;
 let doctorId;
+let patientToken;
 
 beforeAll(async () => {
   await prisma.doctor.deleteMany({
     where: { email: "availability-test@doctor.com" }
   });
+  await prisma.patient.deleteMany({
+    where: { email: "availability-test@patient.com" }
+  });
 
   const hashedPassword = await bcrypt.hash("Test1234", 10);
+const clinicId = await getDefaultClinicId();
   const doctor = await prisma.doctor.create({
     data: {
+      clinicId,
       firstName: "Avail",
       lastName: "Doctor",
       email: "availability-test@doctor.com",
@@ -31,12 +38,32 @@ beforeAll(async () => {
     process.env.JWT_SECRET,
     { expiresIn: "7d" }
   );
+
+  // A real patient account, used to verify role authorization is enforced.
+  const patient = await prisma.patient.create({
+    data: {
+      clinicId,
+      firstName: "Avail",
+      lastName: "Patient",
+      email: "availability-test@patient.com",
+      password: hashedPassword,
+      phone: "0771234599",
+    }
+  });
+  patientToken = jwt.sign(
+    { id: patient.id, email: patient.email, role: "patient" },
+    process.env.JWT_SECRET,
+    { expiresIn: "7d" }
+  );
 });
 
 afterAll(async () => {
   await prisma.availability.deleteMany({ where: { doctorId } });
   await prisma.doctor.deleteMany({
     where: { email: "availability-test@doctor.com" }
+  });
+  await prisma.patient.deleteMany({
+    where: { email: "availability-test@patient.com" }
   });
   await prisma.$disconnect();
 });
@@ -61,12 +88,6 @@ describe("GET /api/doctor/availability", () => {
   });
 
   it("should return 403 with patient token", async () => {
-    const patientToken = jwt.sign(
-      { id: 999, email: "patient@test.com", role: "patient" },
-      process.env.JWT_SECRET,
-      { expiresIn: "7d" }
-    );
-
     const res = await request(app)
       .get("/api/doctor/availability")
       .set("Authorization", `Bearer ${patientToken}`);
@@ -267,8 +288,10 @@ describe("GET /api/doctors/:id/availability (public)", () => {
 
   it("should return 404 for pending doctor", async () => {
     const hashedPassword = await bcrypt.hash("Test1234", 10);
+const clinicId = await getDefaultClinicId();
     const pendingDoctor = await prisma.doctor.create({
       data: {
+        clinicId,
         firstName: "Pending",
         lastName: "Doc",
         email: "pending-avail@doctor.com",

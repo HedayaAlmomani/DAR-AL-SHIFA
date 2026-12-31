@@ -16,15 +16,39 @@ model Patient {
   address          String?
   dateOfBirth      DateTime?
   status           String        @default("ACTIVE")
+  tokenVersion     Int           @default(0)
   resetToken       String?
   resetTokenExpiry DateTime?
+  deletedAt        DateTime?
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @default(now()) @updatedAt
   appointments     Appointment[]
   payments         Payment[]
+  reviews          Review[]
 }
+// A clinic is the tenant: each clinic owns its doctors, staff admins, and all
+// clinical/financial records. Patients are global accounts (see Patient) whose
+// per-clinic records are isolated via clinicId on Appointment/Payment/Review.
+model Clinic {
+  id            Int            @id @default(autoincrement())
+  name          String
+  slug          String         @unique
+  status        String         @default("ACTIVE") // ACTIVE | SUSPENDED
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @default(now()) @updatedAt
+  doctors       Doctor[]
+  admins        Admin[]
+  appointments  Appointment[]
+  payments      Payment[]
+  reviews       Review[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+}
+
 model Doctor {
   id                  Int            @id @default(autoincrement())
+  clinicId            Int
+  clinic              Clinic         @relation(fields: [clinicId], references: [id])
   firstName           String
   lastName            String
   email               String         @unique
@@ -39,11 +63,18 @@ model Doctor {
   experience          String?
   consultationFee     Float?
   appointmentDuration Int            @default(30)
+  tokenVersion        Int            @default(0)
+  resetToken          String?
+  resetTokenExpiry    DateTime?
+  deletedAt           DateTime?
   createdAt           DateTime       @default(now())
   updatedAt           DateTime       @default(now()) @updatedAt
   availability        Availability[]
   appointments        Appointment[]
   blockedSlots  BlockedSlot[]
+  reviews             Review[]
+
+  @@index([clinicId])
 }
 
 model Availability {
@@ -62,6 +93,8 @@ model Availability {
 
 model Appointment {
   id              Int               @id @default(autoincrement())
+  clinicId        Int
+  clinic          Clinic            @relation(fields: [clinicId], references: [id])
   patientId       Int
   doctorId        Int
   date            DateTime
@@ -76,17 +109,24 @@ model Appointment {
   patient         Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
   doctor          Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
   payment  Payment?
+
+  @@index([clinicId])
 }
 
 model Admin {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  password  String
-  firstName String
-  lastName  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now()) @updatedAt
-  logs AdminLog[]
+  id           Int      @id @default(autoincrement())
+  // Super-admins (platform owners) have no clinic and manage every tenant.
+  // Tenant admins belong to exactly one clinic and see only its data.
+  clinicId     Int?
+  clinic       Clinic?  @relation(fields: [clinicId], references: [id])
+  isSuperAdmin Boolean  @default(false)
+  email        String   @unique
+  password     String
+  firstName    String
+  lastName     String
+  tokenVersion Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @default(now()) @updatedAt
 }
 model BlockedSlot {
   id        Int      @id @default(autoincrement())
@@ -104,24 +144,84 @@ model BlockedSlot {
 }
 model Payment {
   id            Int      @id @default(autoincrement())
+  clinicId      Int
+  clinic        Clinic   @relation(fields: [clinicId], references: [id])
   appointmentId Int      @unique
   patientId     Int
   amount        Float
+  serviceFee    Float    @default(0)
+  total         Float    @default(0)
   cardName      String
   cardLast4     String
   status        String   @default("SUCCESS")
+  refundedAt    DateTime?
   paidAt        DateTime @default(now())
   createdAt     DateTime @default(now())
   appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
   patient       Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([clinicId])
 }
-model AdminLog {
+// Immutable audit trail for sensitive actions across every actor type
+// (admin, patient, doctor, system). Who did what, to what, and when.
+model AuditLog {
+  id         Int      @id @default(autoincrement())
+  // Null for platform-level (super-admin / SYSTEM) actions not tied to a clinic.
+  clinicId   Int?
+  clinic     Clinic?  @relation(fields: [clinicId], references: [id])
+  actorType  String   // ADMIN | PATIENT | DOCTOR | SYSTEM
+  actorId    Int?
+  actorName  String?
+  action     String   // machine code, e.g. DOCTOR_APPROVED, PAYMENT_REFUNDED
+  targetType String?  // Doctor | Patient | Payment | Appointment ...
+  targetId   Int?
+  details    String?  // human-readable summary
+  createdAt  DateTime @default(now())
+
+  @@index([actorType, actorId])
+  @@index([clinicId])
+  @@index([createdAt])
+}
+
+// In-app notifications. Recipient is polymorphic (no FK) so the same table
+// serves patients, doctors and admins.
+model Notification {
   id        Int      @id @default(autoincrement())
-  adminId   Int
-  action    String
-  target    String
+  // The clinic the notified event belongs to. Null only for rare global notices.
+  clinicId  Int?
+  clinic    Clinic?  @relation(fields: [clinicId], references: [id])
+  userType  String   // PATIENT | DOCTOR | ADMIN
+  userId    Int
+  type      String   // APPOINTMENT_CONFIRMED | APPOINTMENT_CANCELLED | ...
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
-  admin     Admin    @relation(fields: [adminId], references: [id])
+
+  @@index([userType, userId, isRead])
+  @@index([clinicId])
+  @@index([createdAt])
+}
+
+// Real doctor reviews. One review per (doctor, patient); eligibility (a
+// completed appointment with that doctor) is enforced in the controller.
+model Review {
+  id        Int      @id @default(autoincrement())
+  clinicId  Int
+  clinic    Clinic   @relation(fields: [clinicId], references: [id])
+  doctorId  Int
+  patientId Int
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+  doctor    Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, patientId])
+  @@index([doctorId])
+  @@index([clinicId])
 }
 enum Status {
   PENDING

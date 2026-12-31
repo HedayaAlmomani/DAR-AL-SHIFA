@@ -1,3 +1,4 @@
+import { getDefaultClinicId } from "./test-setup.js";
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "@jest/globals";
 import request from "supertest";
 import app     from "../app.js";
@@ -7,11 +8,13 @@ import jwt     from "jsonwebtoken";
 
 let token;
 let patientId;
+let doctorToken;
 
 beforeAll(async () => {
   const hashed = await bcrypt.hash("Test@1234", 10);
   const patient = await prisma.patient.create({
     data: {
+      clinicId,
       firstName: "Test",
       lastName:  "Patient",
       email:     "testpatient@profile.com",
@@ -25,11 +28,34 @@ beforeAll(async () => {
     process.env.JWT_SECRET,
     { expiresIn: "1d" }
   );
+
+  // A real doctor account, used to verify role authorization is enforced.
+const clinicId = await getDefaultClinicId();
+  const doctor = await prisma.doctor.create({
+    data: {
+      clinicId,
+      firstName:      "Test",
+      lastName:       "Doctor",
+      email:          "testdoctor@profile.com",
+      password:       hashed,
+      phone:          "0771234500",
+      specialisation: "Cardiology",
+      status:         "APPROVED",
+    },
+  });
+  doctorToken = jwt.sign(
+    { id: doctor.id, email: doctor.email, role: "doctor" },
+    process.env.JWT_SECRET,
+    { expiresIn: "1d" }
+  );
 });
 
 afterAll(async () => {
   await prisma.patient.deleteMany({
     where: { email: "testpatient@profile.com" }
+  });
+  await prisma.doctor.deleteMany({
+    where: { email: "testdoctor@profile.com" }
   });
   await prisma.$disconnect();
 });
@@ -38,6 +64,7 @@ beforeEach(async () => {
   await prisma.patient.update({
     where: { id: patientId },
     data: {
+      clinicId,
       firstName:   "Test",
       lastName:    "Patient",
       phone:       "0771234567",
@@ -77,12 +104,6 @@ describe("GET /api/patient/profile", () => {
   });
 
   it("should return 403 when doctor token is used", async () => {
-    const doctorToken = jwt.sign(
-      { id: 999, email: "doctor@test.com", role: "doctor" },
-      process.env.JWT_SECRET,
-      { expiresIn: "1d" }
-    );
-
     const res = await request(app)
       .get("/api/patient/profile")
       .set("Authorization", `Bearer ${doctorToken}`);
@@ -180,12 +201,6 @@ describe("PUT /api/patient/profile", () => {
   });
 
   it("should return 403 when doctor token used", async () => {
-    const doctorToken = jwt.sign(
-      { id: 999, email: "doctor@test.com", role: "doctor" },
-      process.env.JWT_SECRET,
-      { expiresIn: "1d" }
-    );
-
     const res = await request(app)
       .put("/api/patient/profile")
       .set("Authorization", `Bearer ${doctorToken}`)

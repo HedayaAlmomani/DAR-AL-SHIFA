@@ -1,3 +1,4 @@
+import { getDefaultClinicId } from "./test-setup.js";
 import request from "supertest";
 import app from "../app.js";
 import prisma from "../lib/prisma.js";

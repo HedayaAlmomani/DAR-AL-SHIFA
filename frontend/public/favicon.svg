@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-226 -206 452 452">
+  <title>Dar Al Shifa</title>
+  <g fill="none" stroke="#2563eb" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M-210 10 L0 -150 L210 10" stroke-width="22"/>
+    <path d="M-160 0 V145 Q-160 165 -140 165 H-92" stroke-width="18"/>
+    <path d="M160 0 V58" stroke-width="18"/>
+    <path d="M-62 -10 H-8 V42 H44 V96 H-8 V148 H-62 V96 H-114 V42 H-62 Z" fill="#0d9488" stroke="none"/>
+    <path d="M80 103 C80 55 137 29 178 58 C228 94 210 155 145 194 C91 160 60 129 65 96" stroke-width="15"/>
+    <path d="M88 119 H119 L137 98 L155 146 L174 83 L192 119 H211" stroke-width="9"/>
+  </g>
+</svg>

@@ -1,3 +1,4 @@
+import { getDefaultClinicId } from "./test-setup.js";
 import request from "supertest";
 import app     from "../app.js";
 import prisma  from "../lib/prisma.js";
@@ -20,8 +21,10 @@ describe("Admin Doctor Management API", () => {
 adminToken = loginRes.body.token;
 console.log("Admin login response:", loginRes.body);
     // Create test doctor
+const clinicId = await getDefaultClinicId();
     const doctor = await prisma.doctor.create({
       data: {
+        clinicId,
         firstName:      "Test",
         lastName:       "Doctor",
         email:          DOCTOR_EMAIL,
@@ -37,8 +40,8 @@ console.log("Admin login response:", loginRes.body);
   });
 
   afterAll(async () => {
-    await prisma.adminLog.deleteMany({
-      where: { target: { contains: `Doctor #${doctorId}` } },
+    await prisma.auditLog.deleteMany({
+      where: { targetType: "Doctor", targetId: doctorId },
     });
     await prisma.doctor.deleteMany({ where: { email: DOCTOR_EMAIL } });
     await prisma.$disconnect();
@@ -187,8 +190,10 @@ console.log("Admin login response:", loginRes.body);
 
     it("should delete a doctor", async () => {
       // Create a doctor to delete
+const clinicId = await getDefaultClinicId();
       const doctor = await prisma.doctor.create({
         data: {
+          clinicId,
           firstName:      "Delete",
           lastName:       "Me",
           email:          `delete_doctor_${TEST_SUFFIX}@gmail.com`,

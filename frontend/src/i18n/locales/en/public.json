@@ -1,0 +1,367 @@
+{
+  "specialties": {
+    "generalSurgery": "General Surgery",
+    "cardiology": "Cardiology",
+    "dermatology": "Dermatology",
+    "neurology": "Neurology",
+    "orthopedics": "Orthopedics",
+    "pediatrics": "Pediatrics",
+    "psychiatry": "Psychiatry",
+    "ophthalmology": "Ophthalmology",
+    "ent": "ENT",
+    "gynecology": "Gynecology",
+    "urology": "Urology",
+    "oncology": "Oncology",
+    "radiology": "Radiology",
+    "anesthesiology": "Anesthesiology",
+    "generalPractice": "General Practice"
+  },
+  "rating": {
+    "rated": "Rated {{rating}} out of 5",
+    "none": "No ratings yet",
+    "noReviews": "No reviews yet"
+  },
+  "booking": {
+    "doctorAccount": "Please use a patient account to book appointments.",
+    "adminAccount": "Admins cannot book appointments."
+  },
+  "doctorCard": {
+    "available": "Available",
+    "years_one": "+{{count}} year",
+    "years_other": "+{{count}} years",
+    "fee": "Consultation fee",
+    "bookNow": "Book Now",
+    "viewProfile": "View profile",
+    "viewProfileOf": "View the profile of {{name}}"
+  },
+  "doctorsSection": {
+    "eyebrow": "Our doctors",
+    "title": "Our Specialist Doctors",
+    "subtitle": "Highly rated specialists, ranked by real reviews from patients who visited them.",
+    "loading": "Loading doctors...",
+    "empty": "No doctors available at the moment.",
+    "loadFailed": "We couldn't load the doctors right now.",
+    "previous": "Previous doctors",
+    "next": "More doctors",
+    "viewAll": "View All Doctors"
+  },
+  "home": {
+    "hero": {
+      "badge": "Trusted online healthcare with {{app}}",
+      "titleLine1": "Search Doctor,",
+      "titleLine2": "Make an Appointment",
+      "lead": "Access to expert physicians and surgeons, advanced technologies and top-quality facilities right here.",
+      "searchPlaceholder": "Search doctors by name or specialty",
+      "popular": "Popular:",
+      "book": "Book Appointment",
+      "checkSymptoms": "Check your symptoms",
+      "statDoctors": "Verified doctors",
+      "statSpecialties": "Specialties",
+      "statBooking": "Online booking",
+      "imageAlt": "Smiling doctor in a white coat",
+      "floatVerified": "Verified doctors",
+      "floatVerifiedText": "Approved by our clinic team",
+      "floatBooking": "Easy booking",
+      "floatBookingText": "Pick a time that suits you",
+      "floatReviews": "Real patient reviews"
+    },
+    "specialties": {
+      "eyebrow": "Specialities",
+      "title": "Find by Speciality",
+      "subtitle": "Simply browse through our extensive list of trusted doctors and schedule your appointment hassle-free.",
+      "findDoctors": "Find doctors",
+      "tileLabel": "Find {{specialty}} doctors",
+      "showAll": "See All Specialities",
+      "showLess": "Show Less"
+    },
+    "cta": {
+      "title": "Be on your way to feeling better with {{app}}",
+      "text": "Find the right specialist, choose a time that works for you and manage every visit from one place.",
+      "findDoctor": "Find a doctor",
+      "checkSymptoms": "Check your symptoms"
+    }
+  },
+  "howItWorks": {
+    "eyebrow": "How it works",
+    "title": "4 easy steps to get your solution",
+    "subtitle": "From finding the right doctor to getting personalised advice, everything happens online in a few clicks.",
+    "search": {
+      "title": "Search Doctor",
+      "text": "Search for a doctor based on specialization or availability."
+    },
+    "profile": {
+      "title": "Check Doctor Profile",
+      "text": "Explore detailed doctor profiles on our platform to make informed healthcare decisions."
+    },
+    "schedule": {
+      "title": "Schedule Appointment",
+      "text": "After choosing your preferred doctor, select a convenient time slot and confirm your appointment."
+    },
+    "solution": {
+      "title": "Get Your Solution",
+      "text": "Discuss your health concerns with the doctor and receive personalized advice and solutions."
+    }
+  },
+  "faq": {
+    "eyebrow": "FAQ",
+    "title": "Frequently Asked Questions",
+    "subtitle": "Quick answers to the questions patients ask us most.",
+    "imageAlt": "Doctor talking with a patient",
+    "items": {
+      "book": {
+        "q": "How do I book an appointment with a doctor?",
+        "a": "Simply visit our website and log in or create an account. Search for a doctor based on specialization, location, or availability and confirm your booking."
+      },
+      "specific": {
+        "q": "Can I request a specific doctor when booking?",
+        "a": "Yes, you can choose your preferred doctor while making the appointment."
+      },
+      "cancel": {
+        "q": "What should I do if I need to cancel or reschedule?",
+        "a": "You can cancel or reschedule your appointment from your dashboard."
+      },
+      "late": {
+        "q": "What if I'm running late for my appointment?",
+        "a": "Please inform the clinic as soon as possible. Your slot may be adjusted."
+      },
+      "family": {
+        "q": "Can I book for family members?",
+        "a": "Yes, you can book appointments for dependents using your account."
+      }
+    }
+  },
+  "about": {
+    "title": "About Us",
+    "subtitle": "Making quality healthcare simple, fast and accessible for everyone.",
+    "verifiedDoctors": "Verified Doctors",
+    "images": {
+      "team": "Two smiling doctors in a clinic",
+      "doctor": "Doctor examining a young patient",
+      "consultation": "Doctor in her office"
+    },
+    "company": {
+      "eyebrow": "About Our Company",
+      "title": "We Always Ensure the Best Care",
+      "p1": "At {{app}}, we understand that healthcare should be simple, fast, and accessible for everyone. Our mission is to streamline the process of finding trusted doctors and booking appointments online, so patients can receive quality medical care without delays or complications.",
+      "p2": "We provide a smart and user-friendly platform that connects patients with qualified healthcare professionals across multiple specialties. Whether you need a routine check-up, specialist consultation, follow-up visit, or urgent medical attention, {{app}} makes it easy to schedule appointments anytime, anywhere."
+    },
+    "emergency": "Need Emergency?",
+    "features": {
+      "eyebrow": "Our Features",
+      "title": "Why Choose Us",
+      "subtitle": "Everything you need for better care, in one place with {{app}}.",
+      "staff": {
+        "title": "Qualified Staff of Doctors",
+        "text": "Our platform exclusively partners with highly qualified doctors who bring expertise and commitment to delivering top-notch healthcare."
+      },
+      "service": {
+        "title": "24 Hours Service",
+        "text": "Experience healthcare access with our 24/7 service. Whether day or night, you can find and book appointments easily."
+      },
+      "lab": {
+        "title": "Quality Lab Services",
+        "text": "Partnering with accredited labs, your health is our priority, and our quality lab services reflect our dedication to excellence."
+      },
+      "consult": {
+        "title": "Free Consultations",
+        "text": "Your well-being is important, and our commitment to providing accessible care begins with a free initial consultation."
+      }
+    },
+    "cta": {
+      "title": "Be on Your Way to Feeling Better with {{app}}",
+      "text": "Be on your way to feeling better as we prioritize your health journey with personalized and accessible services.",
+      "contact": "Contact With Us"
+    }
+  },
+  "contact": {
+    "title": "Contact Us",
+    "subtitle": "Questions about appointments, payments or our doctors? We're happy to help.",
+    "eyebrow": "Get in touch",
+    "heading": "Have Any Question?",
+    "intro": "Reach us using the details below or send us a message and our team will get back to you.",
+    "address": "Address",
+    "addressValue": "Kings Street, Colombo",
+    "phone": "Phone Number",
+    "email": "Email Address",
+    "form": {
+      "title": "Send us a message",
+      "subtitle": "Fill in the form and your email app will open with your message ready to send.",
+      "name": "Name",
+      "namePlaceholder": "Your full name",
+      "nameRequired": "Please enter your name.",
+      "nameShort": "Name must be at least 2 characters.",
+      "nameLong": "Name must be at most 100 characters.",
+      "email": "Email",
+      "emailRequired": "Please enter your email address.",
+      "emailInvalid": "Please enter a valid email address.",
+      "phone": "Phone Number",
+      "phoneInvalid": "Please enter a valid phone number.",
+      "service": "Services",
+      "servicePlaceholder": "Choose a topic",
+      "services": {
+        "general": "General enquiry",
+        "appointments": "Appointments and booking",
+        "billing": "Billing and payments",
+        "doctors": "Doctors and specialties",
+        "technical": "Technical support"
+      },
+      "message": "Message",
+      "messagePlaceholder": "How can we help you?",
+      "messageRequired": "Please enter your message.",
+      "messageShort": "Message must be at least 10 characters.",
+      "submit": "Send Message",
+      "mailSubject": "Website enquiry from {{name}}",
+      "sent": "Your email app has been opened with your message."
+    }
+  },
+  "doctors": {
+    "title": "Find a Doctor",
+    "subtitle": "Browse verified specialists, compare fees and ratings, and book a visit in minutes.",
+    "searchPlaceholder": "Search for doctors by name or specialty",
+    "filter": "Filter",
+    "filters": "Filters",
+    "clearAll": "Clear All",
+    "specialities": "Specialities",
+    "allSpecialities": "All specialities",
+    "sortByPrice": "Sort By Price",
+    "sortDefault": "Default",
+    "sortLow": "Price (Low to High)",
+    "sortHigh": "Price (High to Low)",
+    "showing_one": "Showing <b>{{count}}</b> doctor for you",
+    "showing_other": "Showing <b>{{count}}</b> doctors for you",
+    "showResults_one": "Show {{count}} doctor",
+    "showResults_other": "Show {{count}} doctors",
+    "searchTag": "Search: {{value}}",
+    "loadFailed": "Failed to load doctors. Please try again.",
+    "emptyTitle": "No Doctors Available",
+    "emptyText": "Currently, there are no active doctors available. Please check later.",
+    "emptyFiltered": "No doctors match your search. Try another name or specialty.",
+    "clearFilters": "Clear all filters"
+  },
+  "profile": {
+    "title": "Doctor Profile",
+    "loading": "Loading doctor profile...",
+    "notFoundTitle": "Doctor Not Found",
+    "notFoundText": "This doctor profile is not available.",
+    "loadFailed": "Failed to load doctor profile. Please try again.",
+    "backToDoctors": "Back to Doctors",
+    "eyebrow": "Medical Professional",
+    "verified": "Verified Profile",
+    "qualifications": "Qualifications",
+    "experience": "Experience",
+    "yearsValue_one": "{{count}} year",
+    "yearsValue_other": "{{count}} years",
+    "fee": "Consultation Fee",
+    "about": "About the Doctor",
+    "noBio": "No bio available.",
+    "education": "Education & Honors",
+    "noEducation": "No education info available.",
+    "appointmentEyebrow": "Appointment",
+    "slotsTitle": "Available Time Slots",
+    "slotsSubtitle": "Select a slot and click Book Appointment to secure your visit.",
+    "note": "Note: You will be prompted to Register / Log in to complete your booking. A confirmation email will be sent once the doctor approves the request.",
+    "book": "Confirm & Book Appointment",
+    "selectDayFirst": "Please select a day first.",
+    "selectSlotFirst": "Please select a time slot first.",
+    "ctaTitleStart": "Experience Better Care with",
+    "ctaTitleEnd": "Today",
+    "ctaText": "Book appointments with verified doctors online. Personalized, accessible, and high-quality care is just a click away.",
+    "meetDoctors": "Meet Our Doctors",
+    "contactUs": "Contact Us"
+  },
+  "reviews": {
+    "title": "Patient Reviews",
+    "loadFailed": "We couldn't load the reviews.",
+    "basedOn_one": "Based on {{count}} review",
+    "basedOn_other": "Based on {{count}} reviews",
+    "levelLabel_one": "{{level}} stars: {{count}} review",
+    "levelLabel_other": "{{level}} stars: {{count}} reviews",
+    "share": "Share your experience",
+    "yourRating": "Your rating",
+    "starLabel_one": "{{count}} star",
+    "starLabel_other": "{{count}} stars",
+    "commentLabel": "Your review",
+    "commentPlaceholder": "Tell other patients about your visit (optional)",
+    "ratingRequired": "Please select a star rating.",
+    "submit": "Submit Review",
+    "submitting": "Submitting...",
+    "submitFailed": "Could not submit your review. Please try again.",
+    "thanks": "Thank you! Your review has been posted.",
+    "alreadyReviewed": "You have already reviewed this doctor.",
+    "notEligible": "You can review this doctor after completing an appointment with them.",
+    "empty": "No reviews yet. Be the first to review after your visit."
+  },
+  "symptoms": {
+    "title": "AI Symptom Checker",
+    "subtitle": "Describe how you feel and get a suggestion for the right specialist in seconds.",
+    "steps": {
+      "describe": "Describe Symptoms",
+      "analysis": "AI Analysis",
+      "results": "Specialist Results"
+    },
+    "heading": "How are you feeling today?",
+    "intro": "Describe your symptoms in your own words. The more detail you provide, the better our AI can assist you.",
+    "descriptionTitle": "Symptom Description",
+    "descriptionHint": "Enter one or more symptoms to begin analysis",
+    "placeholder": "e.g. persistent headache, nausea...",
+    "placeholderMore": "Add more...",
+    "remove": "Remove symptom {{symptom}}",
+    "keysHint": "Press <enter>Enter</enter> or <comma>Comma</comma> to add",
+    "counter": "{{count}} / {{max}} symptoms",
+    "max": "You can add up to {{count}} symptoms.",
+    "suggestions": "Common Suggestions",
+    "common": {
+      "fever": "Fever",
+      "dryCough": "Dry Cough",
+      "fatigue": "Fatigue",
+      "soreThroat": "Sore Throat",
+      "musclePain": "Muscle Pain",
+      "chestPressure": "Chest Pressure",
+      "breath": "Shortness of breath",
+      "dizziness": "Dizziness",
+      "chills": "Chills",
+      "headache": "Headache",
+      "nausea": "Nausea",
+      "backPain": "Back Pain",
+      "jointPain": "Joint Pain",
+      "rash": "Rash"
+    },
+    "timeHint": "AI analysis will take ~3 seconds",
+    "atLeastOne": "Please enter at least one symptom.",
+    "submit": "Submit Symptoms",
+    "failed": "AI analysis failed. Please try again.",
+    "privacyTitle": "Confidential & Secure",
+    "privacyText": "Your health information is processed anonymously. Our AI analyzes your symptoms to suggest the most appropriate specialists. This is not a medical diagnosis.",
+    "wait": "Please Wait.....",
+    "adjust": "Adjust Symptoms",
+    "recommendation": "AI Recommendation",
+    "confidence": "{{confidence}} Confidence Match",
+    "urgency": {
+      "low": "Low Urgency",
+      "medium": "Medium Urgency",
+      "high": "High Urgency",
+      "emergency": "Emergency"
+    },
+    "recommend": "We recommend seeing a <b>{{specialty}}</b> specialist",
+    "recommendText": "Based on your reported symptoms, our clinical AI model suggests a consultation with a {{specialty}} specialist.",
+    "browseAll": "Browse All Doctors",
+    "emergencyTitle": "Your symptoms may need urgent care",
+    "emergencyText": "If you feel your life or health is in danger, call your local emergency number or go to the nearest emergency department now.",
+    "conditions": "Possible Conditions",
+    "expect": "What to Expect",
+    "dos": "Do's",
+    "donts": "Don'ts",
+    "specialists": "Available Specialists",
+    "found_one": "{{count}} found",
+    "found_other": "{{count}} found",
+    "specialistsText": "Top-rated {{specialty}} specialists available for your specific needs",
+    "noSpecialists": "No Specialists Found",
+    "noSpecialistsText": "No {{specialty}} specialists are currently available.",
+    "book": "Book Appointment",
+    "notWhatTitle": "Not what you were looking for?",
+    "notWhatText": "If these results don't seem to match your concerns, you can explore other specialties manually.",
+    "searchAgain": "Search Again",
+    "disclaimerTitle": "Disclaimer",
+    "disclaimer": "This is AI-powered and not a medical diagnosis. The suggestions provided are for informational purposes only. Please consult a qualified healthcare professional for proper medical advice and treatment."
+  }
+}

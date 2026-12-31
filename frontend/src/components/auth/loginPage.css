@@ -1,0 +1,204 @@
+/* Split-screen login (design reference: "MediCare Split-Screen Login Mockup").
+   Colours come from the theme variables, so custom brand colours, dark mode and RTL keep working.
+   Sized so the whole page fits a desktop screen (about 620px of height or more) without scrolling. */
+
+.login-split {
+  --login-on-primary: var(--ant-color-text-light-solid, #fff);
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(420px, 1fr);
+  overflow: hidden;
+  background:
+    radial-gradient(800px 520px at 0% 0%, color-mix(in srgb, var(--app-secondary) 14%, transparent), transparent 70%),
+    radial-gradient(620px 440px at 100% 0%, color-mix(in srgb, var(--app-primary) 10%, transparent), transparent 70%),
+    var(--app-bg-layout);
+}
+
+/* ---------- decorative shapes ---------- */
+.login-split__wave {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: 0;
+  width: min(52vw, 720px, 60vh); /* keeps the 900x360 shape, never taller than 24% of the screen */
+  height: auto;
+  pointer-events: none;
+  z-index: 0;
+}
+[dir='rtl'] .login-split__wave { transform: scaleX(-1); }
+.login-split__wave-heart { color: var(--login-on-primary); opacity: 0.35; }
+.login-split__blob {
+  position: absolute;
+  inset-inline-end: -110px;
+  top: -130px;
+  width: 440px;
+  height: 440px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--app-secondary) 12%, transparent);
+  pointer-events: none;
+}
+
+/* ---------- brand panel ---------- */
+.login-split__brand {
+  position: relative;
+  z-index: 1;
+  padding-block: 32px 0;
+  padding-inline: 56px 0;
+  display: flex;
+  flex-direction: column;
+}
+.login-split__brand-logo { display: flex; flex-direction: column; gap: 2px; }
+.login-split__brand-logo .app-logo__text { font-size: 26px; }
+.login-split__tagline { color: var(--app-text-secondary); font-size: 13px; padding-inline-start: calc(40px * 452 / 372 + 10px); margin-top: -4px; } /* lines up under the name: mark width at size 40 + gap */
+.login-split__copy { position: relative; z-index: 2; max-width: 400px; margin-top: 36px; }
+.login-split__headline.ant-typography {
+  font-size: clamp(28px, 2.6vw, 40px);
+  line-height: 1.15;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 12px;
+  white-space: pre-line;
+}
+.login-split__lead { font-size: 14.5px; line-height: 1.55; color: var(--app-text-secondary); margin: 0 0 22px; }
+.login-split__features { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; max-width: 280px; }
+.login-split__feature { display: flex; align-items: center; gap: 12px; }
+.login-split__feature-icon {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  color: var(--app-secondary);
+  background: var(--app-bg-container);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--app-secondary) 12%, transparent), var(--app-shadow);
+}
+.login-split__feature-title { display: block; font-weight: 700; font-size: 14.5px; color: var(--app-text); }
+.login-split__feature-text { display: block; font-size: 12.5px; color: var(--app-text-secondary); line-height: 1.4; }
+.login-split__img {
+  position: absolute;
+  bottom: 0;
+  inset-inline-end: 0;
+  width: min(46%, 440px);
+  max-height: 74vh;
+  object-fit: contain;
+  object-position: bottom;
+  z-index: 1;
+  filter: drop-shadow(0 18px 32px rgba(15, 23, 42, 0.16));
+}
+
+/* ---------- form side ---------- */
+.login-split__main {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-block: 14px;
+  padding-inline: 24px 48px;
+}
+.login-split__topbar { display: flex; justify-content: flex-end; min-height: 36px; }
+.login-split__controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px;
+  border-radius: 999px;
+  background: var(--app-bg-container);
+  box-shadow: var(--app-shadow);
+}
+.login-split__center { flex: 1; display: flex; align-items: center; justify-content: center; padding: 6px 0; }
+.login-split__card-wrap { width: 100%; max-width: 440px; }
+
+.login-card.ant-card {
+  border-radius: 22px;
+  border: 1px solid var(--app-border);
+  box-shadow: 0 24px 48px -28px rgba(15, 23, 42, 0.25), var(--app-shadow);
+}
+.login-card.ant-card .ant-card-body { padding: 24px 32px 20px; }
+.login-card__brand { display: flex; justify-content: center; margin-bottom: 8px; }
+.login-card__brand .app-logo__text { font-size: 22px; }
+.login-card .login-card__title.ant-typography { text-align: center; margin: 0 0 2px; font-size: 24px; line-height: 1.25; font-weight: 800; }
+.login-card__subtitle { text-align: center; color: var(--app-text-secondary); font-size: 13.5px; margin: 0 0 14px; }
+.login-card .login-card__notice { margin-bottom: 12px; }
+
+/* role switch: the selected role is filled with the brand gradient */
+.login-card .login-card__roles.ant-segmented { padding: 3px; border-radius: 12px; background: color-mix(in srgb, var(--app-text) 5%, transparent); }
+.login-card .login-card__roles .ant-segmented-item { border-radius: 10px; min-height: 38px; display: flex; align-items: center; justify-content: center; }
+.login-card .login-card__roles .ant-segmented-item-label { font-size: 14.5px; font-weight: 600; min-height: 38px; line-height: 38px; }
+.login-card .login-card__roles .ant-segmented-item-selected,
+.login-card .login-card__roles .ant-segmented-thumb { background: var(--app-gradient); color: var(--login-on-primary); box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--app-secondary) 70%, transparent); }
+.login-card__hint { font-size: 12.5px; line-height: 1.4; margin: 7px 0 14px; text-align: center; color: var(--app-text-secondary); }
+
+/* visible placeholders like the reference; labels stay for screen readers */
+.login-card .login-form .ant-form-item-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.login-card .login-form .ant-form-item { margin-bottom: 12px; }
+.login-card .login-form .ant-input-affix-wrapper-lg { border-radius: 11px; padding-block: 7px; padding-inline: 13px; font-size: 15px; }
+.login-card .login-form .ant-input-affix-wrapper-lg .ant-input { font-size: 15px; }
+.login-card .login-form .ant-input-affix-wrapper-lg .ant-input-prefix { margin-inline-end: 10px; font-size: 16px; color: var(--app-text-secondary); }
+.login-form__row { margin: 0 0 14px; font-size: 13.5px; }
+.login-form__row .ant-checkbox-label { font-size: 13.5px; }
+.login-card .login-card__error { margin-bottom: 12px; }
+
+.login-card .login-card__submit.ant-btn {
+  height: 44px;
+  border-radius: 12px;
+  font-size: 15.5px;
+  font-weight: 700;
+  border: 0;
+  background: var(--app-gradient);
+  color: var(--login-on-primary);
+  box-shadow: 0 12px 24px -14px color-mix(in srgb, var(--app-secondary) 80%, transparent);
+}
+.login-card .login-card__submit.ant-btn:not(:disabled):not(.ant-btn-disabled):hover,
+.login-card .login-card__submit.ant-btn:not(:disabled):not(.ant-btn-disabled):active { background: var(--app-gradient); color: var(--login-on-primary); filter: brightness(1.06); }
+.login-card .login-card__submit .anticon { font-size: 16px; }
+
+.login-card__signup { text-align: center; margin: 14px 0 0; font-size: 13.5px; color: var(--app-text-secondary); }
+.login-card__signup a { font-weight: 600; }
+.login-card .login-card__divider.ant-divider { margin: 12px 0 10px; }
+.login-card__doctor { text-align: center; margin: 0; font-size: 13px; color: var(--app-text-secondary); }
+.login-split__footer { text-align: center; margin-top: 10px; font-size: 12.5px; color: var(--app-text-secondary); }
+.login-split__footer-sep { margin-inline: 8px; opacity: 0.5; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1199px) {
+  .login-split__brand { padding-inline: 40px 0; }
+  .login-split__img { width: min(44%, 380px); }
+  .login-split__main { padding-inline: 16px 28px; }
+}
+/* Short desktop screens: the logo is already in the brand panel, so the card drops its copy
+   and the brand panel tightens up, keeping everything on one screen. */
+@media (min-width: 1024px) and (max-height: 720px) {
+  .login-card__brand { display: none; }
+  .login-split__brand { padding-block-start: 22px; }
+  .login-split__copy { margin-top: 24px; }
+  .login-split__headline.ant-typography { font-size: clamp(26px, 2.4vw, 34px); margin-bottom: 10px; }
+  .login-split__lead { font-size: 14px; margin-bottom: 16px; }
+  .login-split__features { gap: 10px; }
+  .login-split__feature-icon { width: 38px; height: 38px; font-size: 16px; }
+  .login-split__img { max-height: 68vh; }
+}
+@media (max-width: 1023px) {
+  .login-split { grid-template-columns: 1fr; }
+  .login-split__brand { display: none; }
+  .login-split__wave { width: 100vw; opacity: 0.55; }
+  .login-split__main { padding: 12px 16px 20px; }
+}
+@media (max-width: 575px) {
+  .login-card.ant-card { border-radius: 18px; }
+  .login-card.ant-card .ant-card-body { padding: 20px 16px 18px; }
+  .login-card .login-card__title.ant-typography { font-size: 22px; }
+  .login-card .login-card__submit.ant-btn { height: 44px; }
+}

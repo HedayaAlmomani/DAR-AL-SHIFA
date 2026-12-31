@@ -5,6 +5,7 @@ import { getProfile, updateProfile } from "../controllers/doctor.profile.control
 import { getAvailability, updateAvailability } from "../controllers/availability.controller.js";
 import { getDashboardStats } from "../controllers/doctor.dashboard.controller.js";
 import { getDoctorEarnings } from "../controllers/doctor.controller.js";
+import { changeDoctorPassword } from "../controllers/password.controller.js";
 
 const router = express.Router();
 
@@ -258,5 +259,21 @@ router.get("/dashboard", authenticate, authorizeDoctor, getDashboardStats);
  *         description: Unauthorized
  */
 router.get("/earnings", authenticate, authorizeDoctor, getDoctorEarnings);
+
+/**
+ * @swagger
+ * /api/doctor/password:
+ *   put:
+ *     summary: Change the logged-in doctor's password
+ *     tags: [Doctor]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Password changed
+ *       400:
+ *         description: Current password incorrect or new password too short
+ */
+router.put("/password", authenticate, authorizeDoctor, changeDoctorPassword);
 
 export default router;

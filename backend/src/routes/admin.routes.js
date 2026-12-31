@@ -8,14 +8,18 @@ import {
   getDoctorProfiles,
   updateDoctorProfileStatus,
   getPatients,
+  getNoShows,
   togglePatientStatus,
   deletePatient,
   getAdminLogs,
+  getAuditLogs,
   toggleDoctorStatus,
   deleteDoctor,
 } from "../controllers/admin.controller.js";
-import { authenticate, authorizeAdmin } from "../middlewares/auth.middleware.js";
+import { authenticate, authorizeAdmin, authorizeSuperAdmin } from "../middlewares/auth.middleware.js";
 import validate from "../middlewares/validate.middleware.js";
+import { authLimiter } from "../middlewares/rateLimit.middleware.js";
+import { changeAdminPassword } from "../controllers/password.controller.js";
 
 const router = Router();
 
@@ -58,9 +62,26 @@ router.post(
     body("email").isEmail().withMessage("Valid email required"),
     body("password").notEmpty().withMessage("Password required"),
   ],
+  authLimiter,
   validate,
   adminLogin
 );
+
+/**
+ * @swagger
+ * /api/admin/password:
+ *   put:
+ *     summary: Change the logged-in admin's password
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Password changed
+ *       400:
+ *         description: Current password incorrect or new password too short
+ */
+router.put("/password", authenticate, authorizeAdmin, changeAdminPassword);
 
 /**
  * @swagger
@@ -220,6 +241,7 @@ router.patch("/doctors/:id/profileStatus", authenticate, authorizeAdmin, updateD
  *         description: Unauthorized
  */
 router.get("/patients/logs", authenticate, authorizeAdmin, getAdminLogs);
+router.get("/audit-logs", authenticate, authorizeAdmin, getAuditLogs);
 
 /**
  * @swagger
@@ -237,11 +259,28 @@ router.get("/patients/logs", authenticate, authorizeAdmin, getAdminLogs);
  *         description: Search by name or email
  *     responses:
  *       200:
- *         description: List of patients
+ *         description: List of patients, each with noShowCount, lastNoShowAt and repeatNoShow (scoped to the admin's clinic)
  *       401:
  *         description: Unauthorized
  */
 router.get("/patients", authenticate, authorizeAdmin, getPatients);
+
+/**
+ * @swagger
+ * /api/admin/no-shows:
+ *   get:
+ *     summary: No-show records and repeat no-show patients
+ *     description: Appointments doctors marked as no-show (MISSED), newest first, with a per-patient summary. Tenant admins see their clinic only.
+ *     tags: [Admin]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: "{ summary, threshold, patients: [{ patientId, name, noShowCount, lastNoShowAt, repeatNoShow }], records: [...] }"
+ *       401:
+ *         description: Unauthorized
+ */
+router.get("/no-shows", authenticate, authorizeAdmin, getNoShows);
 
 /**
  * @swagger
@@ -263,13 +302,13 @@ router.get("/patients", authenticate, authorizeAdmin, getPatients);
  *       404:
  *         description: Patient not found
  */
-router.patch("/patients/:id/suspend", authenticate, authorizeAdmin, togglePatientStatus);
+router.patch("/patients/:id/suspend", authenticate, authorizeSuperAdmin, togglePatientStatus);
 
 /**
  * @swagger
  * /api/admin/patients/{id}:
  *   delete:
- *     summary: Permanently delete a patient account
+ *     summary: Permanently delete a patient account (super-admin only)
  *     tags: [Admin]
  *     security:
  *       - bearerAuth: []
@@ -282,10 +321,12 @@ router.patch("/patients/:id/suspend", authenticate, authorizeAdmin, togglePatien
  *     responses:
  *       200:
  *         description: Patient deleted successfully
+ *       403:
+ *         description: Forbidden - super-admin required
  *       404:
  *         description: Patient not found
  */
-router.delete("/patients/:id", authenticate, authorizeAdmin, deletePatient);
+router.delete("/patients/:id", authenticate, authorizeSuperAdmin, deletePatient);
 
 /**
  * @swagger

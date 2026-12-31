@@ -1,3 +1,4 @@
+import { getDefaultClinicId } from "./test-setup.js";
 import request from "supertest";
 import app     from "../app.js";
 import prisma  from "../lib/prisma.js";
@@ -9,6 +10,7 @@ describe("Admin Doctor Management", () => {
   let testDoctorId;
 
   beforeAll(async () => {
+    const clinicId = await getDefaultClinicId();
     const hashed = await bcrypt.hash("Admin@1234", 10);
     const admin  = await prisma.admin.upsert({
       where:  { email: "testadmin_docs@dams.com" },
@@ -29,6 +31,7 @@ describe("Admin Doctor Management", () => {
 
     const doc = await prisma.doctor.create({
       data: {
+        clinicId,
         email:          "pending.doc.test@dams.com",
         password:       await bcrypt.hash("Pass@1234", 10),
         firstName:      "Pending",
@@ -92,8 +95,10 @@ describe("Admin Doctor Management", () => {
   });
 
   it("❌ GET returns 403 with non-admin token", async () => {
+    // Use a real (existing) doctor account so authentication succeeds and the
+    // request is rejected by role authorization, not by the account lookup.
     const doctorToken = jwt.sign(
-      { id: 999, email: "fake@doctor.com", role: "doctor" },
+      { id: testDoctorId, email: "pending.doc.test@dams.com", role: "doctor" },
       process.env.JWT_SECRET,
       { expiresIn: "1d" }
     );

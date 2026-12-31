@@ -3,8 +3,18 @@ import { body }   from "express-validator";
 import { registerPatient, loginPatient } from "../controllers/patient.controller.js";
 import validate from "../middlewares/validate.middleware.js";
 import { forgotPassword, resetPassword } from "../controllers/patient.password.controller.js";
+import { authLimiter, passwordResetLimiter } from "../middlewares/rateLimit.middleware.js";
 
 const router = Router();
+
+const forgotValidation = [
+  body("email").isEmail().withMessage("A valid email is required"),
+];
+
+const resetValidation = [
+  body("token").isString().withMessage("Invalid reset token"),
+  body("password").isString().isLength({ min: 8 }).withMessage("Password must be at least 8 characters"),
+];
 
 const registerValidation = [
   body("firstName").notEmpty().withMessage("First name is required"),
@@ -125,7 +135,7 @@ router.post("/register", registerValidation, validate, registerPatient);
  *       401:
  *         description: Invalid credentials
  */
-router.post("/login", loginValidation, validate, loginPatient);
+router.post("/login", authLimiter, loginValidation, validate, loginPatient);
 
 /**
  * @swagger
@@ -150,7 +160,7 @@ router.post("/login", loginValidation, validate, loginPatient);
  *       404:
  *         description: Email not found
  */
-router.post("/forgot-password", forgotPassword);
+router.post("/forgot-password", passwordResetLimiter, forgotValidation, validate, forgotPassword);
 
 /**
  * @swagger
@@ -177,6 +187,6 @@ router.post("/forgot-password", forgotPassword);
  *       400:
  *         description: Invalid or expired token
  */
-router.post("/reset-password", resetPassword);
+router.post("/reset-password", passwordResetLimiter, resetValidation, validate, resetPassword);
 
 export default router;

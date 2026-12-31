@@ -1,3 +1,4 @@
+import { getDefaultClinicId } from "./test-setup.js";
 import { describe, it, expect, beforeAll, afterAll } from "@jest/globals";
 import request from "supertest";
 import app     from "../app.js";
@@ -10,10 +11,19 @@ let doctorToken;
 let patientId;
 let doctorId;
 
+// A YYYY-MM-DD date N days from today (UTC), so bookings are always in the
+// future regardless of when the suite runs.
+const futureDate = (n) => {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
 beforeAll(async () => {
   const hashedPassword = await bcrypt.hash("Test@1234", 10);
   const patient = await prisma.patient.create({
     data: {
+      clinicId,
       firstName: "Test",
       lastName:  "Patient",
       email:     "testpatient@appointment.com",
@@ -28,8 +38,10 @@ beforeAll(async () => {
     { expiresIn: "1d" }
   );
 
+const clinicId = await getDefaultClinicId();
   const doctor = await prisma.doctor.create({
     data: {
+      clinicId,
       firstName:      "Test",
       lastName:       "Doctor",
       email:          "testdoctor@appointment.com",
@@ -46,10 +58,19 @@ beforeAll(async () => {
     process.env.JWT_SECRET,
     { expiresIn: "1d" }
   );
+
+  // Give the doctor availability every day 09:00–17:00 so booking validation
+  // (which now enforces real availability) accepts the test slots.
+  await prisma.availability.createMany({
+    data: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"].map((day) => ({
+      doctorId, day, startTime: "09:00", endTime: "17:00", isActive: true,
+    })),
+  });
 });
 
 afterAll(async () => {
-  await prisma.appointment.deleteMany({ where: { patientId } });
+  await prisma.appointment.deleteMany({ where: { OR: [{ patientId }, { doctorId }] } });
+  await prisma.availability.deleteMany({ where: { doctorId } });
   await prisma.patient.deleteMany({ where: { email: "testpatient@appointment.com" } });
   await prisma.doctor.deleteMany({ where: { email: "testdoctor@appointment.com" } });
   await prisma.$disconnect();
@@ -99,7 +120,7 @@ describe("POST /api/appointments", () => {
     const res = await request(app)
       .post("/api/appointments")
       .set("Authorization", `Bearer ${patientToken}`)
-      .send({ doctorId, date: "2026-12-02T00:00:00.000Z", time: "09:00 AM", reason: "General checkup" });
+      .send({ doctorId, date: futureDate(40), time: "09:00 AM", reason: "General checkup" });
     expect(res.status).toBe(201);
     expect(res.body.success).toBe(true);
     expect(res.body.appointment.time).toBe("09:00 AM");
@@ -109,7 +130,7 @@ describe("POST /api/appointments", () => {
     const res = await request(app)
       .post("/api/appointments")
       .set("Authorization", `Bearer ${patientToken}`)
-      .send({ doctorId, date: "2026-12-02T00:00:00.000Z", time: "09:00 AM", reason: "Duplicate" });
+      .send({ doctorId, date: futureDate(40), time: "09:00 AM", reason: "Duplicate" });
     expect(res.status).toBe(409);
     expect(res.body.message).toBe("This time slot is already booked");
   });
@@ -157,7 +178,7 @@ describe("POST /api/appointments", () => {
     const res = await request(app)
       .post("/api/appointments")
       .set("Authorization", `Bearer ${patientToken}`)
-      .send({ doctorId, date: "2026-12-04T00:00:00.000Z", time: "09:00 AM" });
+      .send({ doctorId, date: futureDate(41), time: "09:00 AM" });
     expect(res.status).toBe(201);
     expect(res.body.appointment.time).toBe("09:00 AM");
   });
@@ -166,7 +187,7 @@ describe("POST /api/appointments", () => {
     const res = await request(app)
       .post("/api/appointments")
       .set("Authorization", `Bearer ${patientToken}`)
-      .send({ doctorId, date: "2026-12-05T00:00:00.000Z", time: "09:00 AM", reason: "Follow up" });
+      .send({ doctorId, date: futureDate(42), time: "09:00 AM", reason: "Follow up" });
     expect(res.status).toBe(201);
     expect(res.body.appointment.doctor).toBeDefined();
     expect(res.body.appointment.doctor.firstName).toBe("Test");
@@ -237,7 +258,7 @@ describe("PATCH /api/appointments/:id/reschedule", () => {
 
   beforeAll(async () => {
     const appointment = await prisma.appointment.create({
-      data: { patientId, doctorId, date: new Date("2026-12-10T00:00:00.000Z"), time: "09:00 AM", status: "PENDING" },
+      data: { patientId, doctorId, date: new Date(`${futureDate(50)}T00:00:00.000Z`), time: "09:00 AM", status: "PENDING" },
     });
     appointmentId = appointment.id;
   });
@@ -246,7 +267,7 @@ describe("PATCH /api/appointments/:id/reschedule", () => {
     const res = await request(app)
       .patch(`/api/appointments/${appointmentId}/reschedule`)
       .set("Authorization", `Bearer ${patientToken}`)
-      .send({ date: "2026-12-20", time: "10:00 AM" });
+      .send({ date: futureDate(51), time: "10:00 AM" });
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.appointment.time).toBe("10:00 AM");
@@ -258,7 +279,7 @@ describe("PATCH /api/appointments/:id/reschedule", () => {
     const res = await request(app)
       .patch(`/api/appointments/${appointmentId}/reschedule`)
       .set("Authorization", `Bearer ${patientToken}`)
-      .send({ date: "2026-12-21", time: "11:00 AM" });
+      .send({ date: futureDate(52), time: "11:00 AM" });
     expect(res.status).toBe(200);
     expect(res.body.appointment.status).toBe("PENDING");
   });
@@ -267,30 +288,30 @@ describe("PATCH /api/appointments/:id/reschedule", () => {
     const res = await request(app)
       .patch(`/api/appointments/${appointmentId}/reschedule`)
       .set("Authorization", `Bearer ${patientToken}`)
-      .send({ date: "2026-12-22", time: "09:00 AM" });
+      .send({ date: futureDate(53), time: "09:00 AM" });
     expect(res.status).toBe(200);
     expect(res.body.appointment.status).toBe("PENDING");
   });
 
   it("should return 400 when trying to reschedule a cancelled appointment", async () => {
     const cancelled = await prisma.appointment.create({
-      data: { patientId, doctorId, date: new Date("2026-12-15T00:00:00.000Z"), time: "02:00 PM", status: "CANCELLED" },
+      data: { patientId, doctorId, date: new Date(`${futureDate(54)}T00:00:00.000Z`), time: "02:00 PM", status: "CANCELLED" },
     });
     const res = await request(app)
       .patch(`/api/appointments/${cancelled.id}/reschedule`)
       .set("Authorization", `Bearer ${patientToken}`)
-      .send({ date: "2026-12-25", time: "10:00 AM" });
+      .send({ date: futureDate(55), time: "10:00 AM" });
     expect(res.status).toBe(400);
   });
 
   it("should return 409 when new slot is already booked", async () => {
     await prisma.appointment.create({
-      data: { patientId, doctorId, date: new Date("2026-12-23T00:00:00.000Z"), time: "03:00 PM", status: "PENDING" },
+      data: { patientId, doctorId, date: new Date(`${futureDate(56)}T00:00:00.000Z`), time: "03:00 PM", status: "PENDING" },
     });
     const res = await request(app)
       .patch(`/api/appointments/${appointmentId}/reschedule`)
       .set("Authorization", `Bearer ${patientToken}`)
-      .send({ date: "2026-12-23", time: "03:00 PM" });
+      .send({ date: futureDate(56), time: "03:00 PM" });
     expect(res.status).toBe(409);
     expect(res.body.message).toBe("This time slot is already booked");
   });
@@ -308,7 +329,7 @@ describe("PATCH /api/appointments/:id/reschedule", () => {
     const res = await request(app)
       .patch(`/api/appointments/${appointmentId}/reschedule`)
       .set("Authorization", `Bearer ${otherToken}`)
-      .send({ date: "2026-12-24", time: "10:00 AM" });
+      .send({ date: futureDate(57), time: "10:00 AM" });
     expect(res.status).toBe(404);
     await prisma.patient.delete({ where: { email: "otherpatient@reschedule.com" } });
   });

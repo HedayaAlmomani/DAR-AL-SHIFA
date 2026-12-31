@@ -5,6 +5,7 @@ import { getPatientProfile, updatePatientProfile } from "../controllers/patient.
 import validate from "../middlewares/validate.middleware.js";
 import { getPatientDashboardStats } from "../controllers/patient.dashboard.controller.js";
 import { deletePatient } from "../controllers/patient.controller.js";
+import { changePatientPassword } from "../controllers/password.controller.js";
 
 const router = Router();
 
@@ -148,5 +149,21 @@ router.get("/dashboard", authenticate, authorizePatient, getPatientDashboardStat
  *         description: Unauthorized
  */
 router.delete("/account", authenticate, authorizePatient, deletePatient);
+
+/**
+ * @swagger
+ * /api/patient/password:
+ *   put:
+ *     summary: Change the logged-in patient's password
+ *     tags: [Patient]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       200:
+ *         description: Password changed
+ *       400:
+ *         description: Current password incorrect or new password too short
+ */
+router.put("/password", authenticate, authorizePatient, changePatientPassword);
 
 export default router;

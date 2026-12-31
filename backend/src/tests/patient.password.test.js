@@ -1,3 +1,4 @@
+import { getDefaultClinicId } from "./test-setup.js";
 import { jest } from "@jest/globals";
 
 // Mock email BEFORE importing app
