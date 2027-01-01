@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import {
-  Button, Card, Col, DatePicker, Empty, Flex, Grid, Input, Row, Segmented, Skeleton, Space, Table, Tag, Typography,
+  Button, Card, Col, ConfigProvider, DatePicker, Empty, Grid, Input, Row, Segmented, Skeleton, Table, Tag,
 } from 'antd';
 import {
   CalendarOutlined, DollarOutlined, FileDoneOutlined, RiseOutlined, SearchOutlined, WalletOutlined,
@@ -17,15 +17,19 @@ import { parseDisplayDate } from '../../components/doctor/doctorUtils';
 import { useDayFormat } from '../../components/doctor/useDayFormat';
 import { doctorPortalApi, doctorPortalKeys } from '../../services/doctorPortal';
 import { formatCurrency } from '../../utils/format';
+import { COMPACT_THEME } from '../../theme/compactTheme';
+import '../../components/doctor/earnings.css';
 
-const METHOD_COLOR = { CASH: 'green', CARD: 'blue', ONLINE_CARD: 'purple' };
+// Cash and card at the clinic take the theme's secondary and primary colours; the old online checkout stays neutral.
+const METHOD_TONE = { CASH: 'var(--app-secondary)', CARD: 'var(--app-primary)' };
 
 // How the visit was paid: cash or card at the clinic, or the old online checkout.
 function MethodTag({ method }) {
   const { t } = useTranslation();
   if (!method) return null;
+  const tone = METHOD_TONE[method];
   return (
-    <Tag color={METHOD_COLOR[method] || 'default'} variant="filled" style={{ marginInlineEnd: 0 }}>
+    <Tag variant="filled" className={`earn__method${tone ? ' is-toned' : ''}`} style={tone ? { '--tone': tone } : undefined}>
       {t(`doctor.payment.${method}`, { defaultValue: method })}
     </Tag>
   );
@@ -104,34 +108,34 @@ export default function DoctorEarningsPage() {
     {
       title: t('doctor.earnings.appointmentNo'),
       dataIndex: 'appointmentId',
-      width: 150,
-      render: (id) => <Typography.Text strong className="text-ltr" style={{ color: 'var(--app-primary)' }}>#{id}</Typography.Text>,
+      width: 130,
+      render: (id) => <span className="earn__id text-ltr">#{id}</span>,
     },
-    { title: t('doctor.earnings.patientName'), dataIndex: 'patientName' },
+    { title: t('doctor.earnings.patientName'), dataIndex: 'patientName', render: (name) => <span className="earn__name">{name}</span> },
     {
       title: t('doctor.earnings.datePaid'),
       dataIndex: 'day',
-      width: 170,
+      width: 150,
       sorter: (a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0),
       render: (_, e) => (e.parsed ? format(e.parsed, 'DD MMM YYYY') : e.date || '—'),
     },
     {
       title: t('doctor.earnings.amount'),
       dataIndex: 'amount',
-      width: 170,
+      width: 140,
       align: 'end',
       sorter: (a, b) => (Number(a.amount) || 0) - (Number(b.amount) || 0),
-      render: (amount) => <Typography.Text strong>{formatCurrency(amount)}</Typography.Text>,
+      render: (amount) => <span className="earn__amount">{formatCurrency(amount)}</span>,
     },
     {
       title: t('doctor.common.status'),
       dataIndex: 'status',
-      width: 200,
+      width: 190,
       render: (_, e) => (
-        <Space size={4} wrap>
+        <div className="earn__status">
           <StatusTag status="PAID" />
           <MethodTag method={e.method} />
-        </Space>
+        </div>
       ),
     },
   ];
@@ -140,178 +144,173 @@ export default function DoctorEarningsPage() {
 
   if (query.isError) {
     return (
-      <div>
-        <PageHeader icon={<DollarOutlined />} title={t('doctor.earnings.title')} subtitle={t('doctor.earnings.subtitle')} />
-        <ErrorState error={query.error} title={t('doctor.earnings.loadError')} onRetry={query.refetch} />
-      </div>
+      <ConfigProvider theme={COMPACT_THEME}>
+        <div className="earn">
+          <PageHeader icon={<DollarOutlined />} title={t('doctor.earnings.title')} subtitle={t('doctor.earnings.subtitle')} />
+          <ErrorState error={query.error} title={t('doctor.earnings.loadError')} onRetry={query.refetch} />
+        </div>
+      </ConfigProvider>
     );
   }
 
+  const recordCell = (e) => (
+    <Card key={e.rowKey} size="small" className="earn__item">
+      <div className="earn__item-head">
+        <div style={{ minWidth: 0 }}>
+          <span className="earn__name">{e.patientName}</span>
+          <span className="earn__sub">
+            <span className="text-ltr">#{e.appointmentId}</span> · {e.parsed ? format(e.parsed, 'DD MMM YYYY') : e.date}
+          </span>
+        </div>
+        <span className="earn__amount">{formatCurrency(e.amount)}</span>
+      </div>
+      <div className="earn__status">
+        <StatusTag status="PAID" />
+        <MethodTag method={e.method} />
+      </div>
+    </Card>
+  );
+
   return (
-    <div>
-      <PageHeader icon={<DollarOutlined />} title={t('doctor.earnings.title')} subtitle={t('doctor.earnings.subtitle')} />
+    <ConfigProvider theme={COMPACT_THEME}>
+      <div className="earn">
+        <PageHeader icon={<DollarOutlined />} title={t('doctor.earnings.title')} subtitle={t('doctor.earnings.subtitle')} />
 
-      <Row gutter={[20, 20]} style={{ marginBottom: 20 }}>
-        <Col xs={24} lg={9}>
-          <div className="gradient-banner" style={{ height: '100%', minHeight: 220, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-            <div style={{ position: 'relative', zIndex: 1 }}>
-              <Flex align="center" gap={10}>
-                <WalletOutlined style={{ fontSize: 22 }} />
-                <Typography.Text type="secondary" style={{ fontSize: 15 }}>{t('doctor.earnings.totalPaid')}</Typography.Text>
-              </Flex>
-              {query.isLoading ? (
-                <Skeleton.Input active style={{ marginTop: 18, width: 180 }} />
-              ) : (
-                <Typography.Title level={2} style={{ margin: '14px 0 0' }} data-testid="earnings-total">
-                  {formatCurrency(total)}
-                </Typography.Title>
-              )}
-            </div>
-            <Typography.Text type="secondary" style={{ position: 'relative', zIndex: 1 }}>
-              {t('doctor.earnings.paidCount', { count: earnings.length })}
-            </Typography.Text>
-          </div>
-        </Col>
-        <Col xs={24} lg={15}>
-          <Card
-            className="surface-card"
-            style={{ height: '100%' }}
-            title={t('doctor.earnings.byMonth')}
-            extra={
-              <Segmented
-                size="small"
-                value={period}
-                onChange={setPeriod}
-                options={[
-                  { value: '6', label: t('doctor.earnings.last6') },
-                  { value: '12', label: t('doctor.earnings.last12') },
-                  { value: 'all', label: t('doctor.earnings.allTime') },
-                ]}
-              />
-            }
-          >
-            {query.isLoading ? <Skeleton active paragraph={{ rows: 5 }} /> : <EarningsChart months={months} />}
-            <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12, marginTop: 10 }}>
-              {t('doctor.earnings.chartNote')}
-            </Typography.Text>
-          </Card>
-        </Col>
-      </Row>
-
-      <Row gutter={[20, 20]} style={{ marginBottom: 20 }}>
-        <Col xs={24} md={8}>
-          <StatCard
-            icon={<CalendarOutlined />}
-            label={t('doctor.earnings.thisMonth')}
-            value={formatCurrency(monthTotal)}
-            hint={periodLabel}
-            loading={query.isLoading}
-          />
-        </Col>
-        <Col xs={24} md={8}>
-          <StatCard
-            icon={<FileDoneOutlined />}
-            label={t('doctor.earnings.paidAppointments')}
-            value={earnings.length}
-            hint={t('doctor.earnings.thisMonthCount', { count: thisMonth.length })}
-            color="var(--app-secondary)"
-            loading={query.isLoading}
-          />
-        </Col>
-        <Col xs={24} md={8}>
-          <StatCard
-            icon={<RiseOutlined />}
-            label={t('doctor.earnings.average')}
-            value={formatCurrency(average)}
-            hint={t('doctor.earnings.averageHint')}
-            color="#7c3aed"
-            loading={query.isLoading}
-          />
-        </Col>
-      </Row>
-
-      <Card
-        className="surface-card"
-        title={t('doctor.earnings.byAppointment')}
-        extra={<Typography.Text type="secondary">{t('doctor.earnings.records', { count: filtered.length })}</Typography.Text>}
-      >
-        <Flex gap={12} wrap align="center" style={{ marginBottom: 16 }}>
-          <DatePicker.RangePicker
-            value={range}
-            onChange={(v) => setRange(v)}
-            allowEmpty={[true, true]}
-            placeholder={[t('doctor.common.from'), t('doctor.common.to')]}
-            style={{ width: screens.md ? 280 : '100%' }}
-            aria-label={t('doctor.earnings.dateRange')}
-          />
-          <Input
-            allowClear
-            prefix={<SearchOutlined />}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('doctor.earnings.searchPlaceholder')}
-            aria-label={t('doctor.earnings.searchPlaceholder')}
-            style={{ width: screens.md ? 260 : '100%' }}
-          />
-          {hasFilters && (
-            <Button onClick={() => { setRange(null); setSearch(''); }}>{t('common.actions.clear')}</Button>
-          )}
-          {hasFilters && (
-            <Typography.Text type="secondary" style={{ marginInlineStart: 'auto' }}>
-              {t('doctor.earnings.filteredTotal', { amount: formatCurrency(filteredTotal) })}
-            </Typography.Text>
-          )}
-        </Flex>
-
-        {query.isLoading ? (
-          <Skeleton active paragraph={{ rows: 5 }} />
-        ) : filtered.length === 0 ? (
-          <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} style={{ padding: '24px 0' }} />
-        ) : screens.md ? (
-          <Table
-            rowKey="rowKey"
-            columns={columns}
-            dataSource={filtered}
-            scroll={{ x: 720 }}
-            pagination={{ pageSize: 10, hideOnSinglePage: true, showSizeChanger: false }}
-            summary={() => (
-              <Table.Summary.Row>
-                <Table.Summary.Cell index={0} colSpan={3}>
-                  <Typography.Text strong>{t('doctor.earnings.tableTotal')}</Typography.Text>
-                </Table.Summary.Cell>
-                <Table.Summary.Cell index={3} align="end">
-                  <Typography.Text strong>{formatCurrency(filteredTotal)}</Typography.Text>
-                </Table.Summary.Cell>
-                <Table.Summary.Cell index={4} />
-              </Table.Summary.Row>
-            )}
-          />
-        ) : (
-          <Flex vertical gap={10}>
-            {filtered.map((e) => (
-              <div key={e.rowKey} style={{ border: '1px solid var(--app-border)', borderRadius: 12, padding: 14 }}>
-                <Flex justify="space-between" align="start" gap={8}>
-                  <div style={{ minWidth: 0 }}>
-                    <Typography.Text strong style={{ display: 'block' }}>{e.patientName}</Typography.Text>
-                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      <span className="text-ltr">#{e.appointmentId}</span> · {e.parsed ? format(e.parsed, 'DD MMM YYYY') : e.date}
-                    </Typography.Text>
-                  </div>
-                  <Space size={4} wrap style={{ justifyContent: 'flex-end' }}>
-                    <StatusTag status="PAID" />
-                    <MethodTag method={e.method} />
-                  </Space>
-                </Flex>
-                <Typography.Text strong style={{ display: 'block', marginTop: 8, fontSize: 16 }}>{formatCurrency(e.amount)}</Typography.Text>
+        <Row gutter={[12, 12]} className="earn__kpis">
+          <Col xs={24} sm={12} xl={6}>
+            <div className="gradient-banner earn__total">
+              <div className="earn__total-body">
+                <span className="earn__total-icon" aria-hidden="true"><WalletOutlined /></span>
+                <div style={{ minWidth: 0 }}>
+                  <span className="earn__total-label">{t('doctor.earnings.totalPaid')}</span>
+                  {query.isLoading ? (
+                    <Skeleton.Input active size="small" className="earn__total-skeleton" />
+                  ) : (
+                    <div className="earn__total-value" data-testid="earnings-total">{formatCurrency(total)}</div>
+                  )}
+                  <span className="earn__total-hint">{t('doctor.earnings.paidCount', { count: earnings.length })}</span>
+                </div>
               </div>
-            ))}
-            <Flex justify="space-between" style={{ padding: '4px 2px' }}>
-              <Typography.Text strong>{t('doctor.earnings.tableTotal')}</Typography.Text>
-              <Typography.Text strong>{formatCurrency(filteredTotal)}</Typography.Text>
-            </Flex>
-          </Flex>
-        )}
-      </Card>
-    </div>
+            </div>
+          </Col>
+          <Col xs={24} sm={12} xl={6}>
+            <StatCard
+              icon={<CalendarOutlined />}
+              label={t('doctor.earnings.thisMonth')}
+              value={formatCurrency(monthTotal)}
+              hint={periodLabel}
+              loading={query.isLoading}
+            />
+          </Col>
+          <Col xs={24} sm={12} xl={6}>
+            <StatCard
+              icon={<FileDoneOutlined />}
+              label={t('doctor.earnings.paidAppointments')}
+              value={earnings.length}
+              hint={t('doctor.earnings.thisMonthCount', { count: thisMonth.length })}
+              color="var(--app-secondary)"
+              loading={query.isLoading}
+            />
+          </Col>
+          <Col xs={24} sm={12} xl={6}>
+            <StatCard
+              icon={<RiseOutlined />}
+              label={t('doctor.earnings.average')}
+              value={formatCurrency(average)}
+              hint={t('doctor.earnings.averageHint')}
+              color="color-mix(in srgb, var(--app-primary), var(--app-secondary))"
+              loading={query.isLoading}
+            />
+          </Col>
+        </Row>
+
+        <Card
+          size="small"
+          className="surface-card earn__card earn__chart-card"
+          title={t('doctor.earnings.byMonth')}
+          extra={
+            <Segmented
+              size="small"
+              value={period}
+              onChange={setPeriod}
+              options={[
+                { value: '6', label: t('doctor.earnings.last6') },
+                { value: '12', label: t('doctor.earnings.last12') },
+                { value: 'all', label: t('doctor.earnings.allTime') },
+              ]}
+            />
+          }
+        >
+          {query.isLoading ? <Skeleton active paragraph={{ rows: 4 }} /> : <EarningsChart months={months} />}
+          <span className="earn__note">{t('doctor.earnings.chartNote')}</span>
+        </Card>
+
+        <Card
+          size="small"
+          className="surface-card earn__card"
+          title={t('doctor.earnings.byAppointment')}
+          extra={<span className="earn__records">{t('doctor.earnings.records', { count: filtered.length })}</span>}
+        >
+          <div className={`earn__toolbar${screens.md ? '' : ' is-compact'}`}>
+            <DatePicker.RangePicker
+              value={range}
+              onChange={(v) => setRange(v)}
+              allowEmpty={[true, true]}
+              placeholder={[t('doctor.common.from'), t('doctor.common.to')]}
+              aria-label={t('doctor.earnings.dateRange')}
+            />
+            <Input
+              allowClear
+              prefix={<SearchOutlined />}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t('doctor.earnings.searchPlaceholder')}
+              aria-label={t('doctor.earnings.searchPlaceholder')}
+            />
+            {hasFilters && (
+              <Button onClick={() => { setRange(null); setSearch(''); }}>{t('common.actions.clear')}</Button>
+            )}
+            {hasFilters && (
+              <span className="earn__filtered">
+                {t('doctor.earnings.filteredTotal', { amount: formatCurrency(filteredTotal) })}
+              </span>
+            )}
+          </div>
+
+          {query.isLoading ? (
+            <Skeleton active paragraph={{ rows: 5 }} />
+          ) : filtered.length === 0 ? (
+            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={emptyText} className="earn__empty" />
+          ) : screens.md ? (
+            <Table
+              className="earn__table"
+              size="small"
+              rowKey="rowKey"
+              columns={columns}
+              dataSource={filtered}
+              scroll={{ x: 680 }}
+              pagination={{ pageSize: 10, hideOnSinglePage: true, showSizeChanger: false, size: 'small' }}
+              summary={() => (
+                <Table.Summary.Row className="earn__total-row">
+                  <Table.Summary.Cell index={0} colSpan={3}>{t('doctor.earnings.tableTotal')}</Table.Summary.Cell>
+                  <Table.Summary.Cell index={3} align="end">
+                    {formatCurrency(filteredTotal)}
+                  </Table.Summary.Cell>
+                  <Table.Summary.Cell index={4} />
+                </Table.Summary.Row>
+              )}
+            />
+          ) : (
+            <div className="earn__cards">
+              {filtered.map(recordCell)}
+              <div className="earn__cards-total">
+                <span>{t('doctor.earnings.tableTotal')}</span>
+                <span>{formatCurrency(filteredTotal)}</span>
+              </div>
+            </div>
+          )}
+        </Card>
+      </div>
+    </ConfigProvider>
   );
 }

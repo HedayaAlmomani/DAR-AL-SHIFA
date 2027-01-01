@@ -39,7 +39,7 @@ export const DEMO_CLINICS = [
     doctors: [
       {
         key: "A1", firstName: "Khaled", lastName: "Mansour", specialisation: "General Practice",
-        consultationFee: 20, appointmentDuration: 20, experience: "14 years",
+        consultationFee: 20, appointmentDuration: 15, experience: "14 years",
         qualifications: "MBBS, University of Jordan; Jordanian Board of Family Medicine",
         bio: "Family physician focused on preventive care, chronic disease follow-up and clear, practical treatment plans.",
         schedule: [{ days: WEEKDAYS, start: "09:00", end: "14:00" }],
@@ -107,7 +107,7 @@ export const DEMO_CLINICS = [
       },
       {
         key: "I3", firstName: "Ahmad", lastName: "Rawashdeh", specialisation: "ENT",
-        consultationFee: 30, appointmentDuration: 20, experience: "10 years",
+        consultationFee: 30, appointmentDuration: 15, experience: "10 years",
         qualifications: "MD, Jordan University of Science and Technology; Jordanian Board of Otolaryngology",
         bio: "Ear, nose and throat specialist for sinusitis, hearing problems, tonsils and allergies.",
         schedule: [{ days: ["SATURDAY", "SUNDAY", "TUESDAY"], start: "09:00", end: "14:00" }],
@@ -147,7 +147,7 @@ export const DEMO_CLINICS = [
       },
       {
         key: "Z2", firstName: "Tareq", lastName: "Hamdan", specialisation: "Pediatrics",
-        consultationFee: 25, appointmentDuration: 20, experience: "8 years",
+        consultationFee: 25, appointmentDuration: 15, experience: "8 years",
         qualifications: "MD, Hashemite University; Jordanian Board of Pediatrics",
         bio: "Paediatrician for vaccinations, well-baby visits and common childhood illnesses.",
         schedule: [{ days: ["SATURDAY", "SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY"], start: "10:00", end: "14:00" }],
@@ -161,7 +161,7 @@ export const DEMO_CLINICS = [
       },
       {
         key: "Z4", firstName: "Basel", lastName: "Khatib", specialisation: "General Practice",
-        consultationFee: 18, appointmentDuration: 20, experience: "7 years",
+        consultationFee: 18, appointmentDuration: 15, experience: "7 years",
         qualifications: "MBBS, Hashemite University",
         bio: "General practitioner for everyday illnesses, check-ups and referrals within the clinic.",
         schedule: [{ days: WEEKDAYS, start: "08:00", end: "14:00" }],

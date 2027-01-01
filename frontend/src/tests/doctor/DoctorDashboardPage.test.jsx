@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import dayjs from 'dayjs';
 import './helpers';
 import { renderWithProviders } from '../renderWithProviders';
 import DoctorDashboardPage from '../../pages/doctor/DoctorDashboardPage';
@@ -11,7 +12,7 @@ vi.mock('../../services/doctorPortal', async (importOriginal) => {
     ...actual,
     doctorPortalApi: {
       dashboard: vi.fn(), reviews: vi.fn(), patientNotes: vi.fn(), saveNotes: vi.fn(),
-      complete: vi.fn(), noShow: vi.fn(), profile: vi.fn(),
+      complete: vi.fn(), noShow: vi.fn(), profile: vi.fn(), appointments: vi.fn(),
     },
   };
 });
@@ -40,6 +41,25 @@ const reviews = {
   ],
 };
 
+// The doctor's appointment list feeds the practice statistics. Dates are relative to today and sent
+// like the backend does (UTC midnight of the calendar day).
+const onDay = (offset) => `${dayjs().add(offset, 'day').format('YYYY-MM-DD')}T00:00:00.000Z`;
+const lastMonth = dayjs().subtract(1, 'month');
+const lastMonthDay = `${lastMonth.format('YYYY-MM-DD')}T00:00:00.000Z`;
+const appointmentList = {
+  success: true,
+  appointments: [
+    { id: 21, patientId: 5, status: 'COMPLETED', date: onDay(0), payment: { amount: 3000, method: 'CASH', paidAt: dayjs().toISOString() } },
+    { id: 22, patientId: 5, status: 'COMPLETED', date: lastMonthDay, payment: { amount: 2000, method: 'CASH', paidAt: lastMonth.toISOString() } },
+    { id: 23, patientId: 6, status: 'COMPLETED', date: lastMonthDay, payment: null },
+    { id: 24, patientId: 7, status: 'MISSED', date: lastMonthDay },
+    { id: 25, patientId: 8, status: 'CANCELLED', date: onDay(0) },
+    { id: 26, patientId: 9, status: 'CONFIRMED', date: onDay(1), repeatNoShow: true },
+    { id: 27, patientId: 10, status: 'PENDING', date: onDay(2) },
+    { id: 28, patientId: 11, status: 'CONFIRMED', date: onDay(-1) },
+  ],
+};
+
 const renderPage = (opts = {}) =>
   renderWithProviders(<DoctorDashboardPage />, { route: '/doctor/dashboard', session, ...opts });
 
@@ -49,6 +69,72 @@ describe('DoctorDashboardPage', () => {
     doctorPortalApi.dashboard.mockResolvedValue(dashboard);
     doctorPortalApi.reviews.mockResolvedValue(reviews);
     doctorPortalApi.patientNotes.mockResolvedValue({ success: true, notes: [] });
+    doctorPortalApi.appointments.mockResolvedValue(appointmentList);
+  });
+
+  it('shows practice statistics computed from the appointment list', async () => {
+    renderPage();
+
+    expect(await screen.findByTestId('attendance-rate')).toHaveTextContent('75%');
+    const earnings = screen.getByText('Earnings This Month').closest('.stat-card');
+    expect(earnings.querySelector('.stat-card__value')).toHaveTextContent('Rs. 3,000.00');
+    expect(within(earnings).getByText('Last month: Rs. 2,000.00')).toBeInTheDocument();
+
+    const outcome = (key) => within(screen.getByTestId(`outcome-${key}`));
+    expect(outcome('completed').getByText('3')).toBeInTheDocument();
+    expect(outcome('booked').getByText('3')).toBeInTheDocument();
+    expect(outcome('noShow').getByText('1')).toBeInTheDocument();
+    expect(outcome('cancelled').getByText('1')).toBeInTheDocument();
+
+    expect(screen.getByTestId('patients-seen')).toHaveTextContent('2');
+    expect(screen.getByText('1 of 2 seen more than once')).toBeInTheDocument();
+
+    // Bookings for the next 7 days, one column per day.
+    const tomorrow = dayjs().add(1, 'day').format('dddd, D MMMM');
+    expect(screen.getByRole('listitem', { name: `${tomorrow}: Booked 1` })).toBeInTheDocument();
+    expect(screen.getByRole('listitem', { name: `${dayjs().format('dddd, D MMMM')}: Booked 0` })).toBeInTheDocument();
+  });
+
+  it('lists what needs attention and opens the related page', async () => {
+    renderPage();
+    const outcomeRow = await screen.findByRole('button', { name: /Past visits without an outcome/ });
+    expect(outcomeRow).toHaveTextContent('1');
+    expect(screen.getByRole('button', { name: /Appointment requests to answer/ })).toHaveTextContent('2');
+    expect(screen.getByRole('button', { name: /repeated no-shows booked this week/ })).toHaveTextContent('1');
+    fireEvent.click(outcomeRow);
+    expect(await screen.findByTestId('navigated-away')).toBeInTheDocument();
+  });
+
+  it('shows a chart as a table on request', async () => {
+    renderPage();
+    const card = (await screen.findByText('Appointments per Month')).closest('.ant-card');
+    fireEvent.click(await within(card).findByRole('button', { name: 'Show as table' }));
+    const table = within(card).getByRole('table');
+    expect(within(table).getByText('Month')).toBeInTheDocument();
+    expect(within(table).getByText('Cancelled')).toBeInTheDocument();
+    expect(within(table).getByText(dayjs().format('MMMM YYYY'))).toBeInTheDocument();
+    fireEvent.click(within(card).getByRole('button', { name: 'Show as chart' }));
+    expect(within(card).queryByRole('table')).toBeNull();
+  });
+
+  it('shows empty states and nothing to follow up without appointments', async () => {
+    doctorPortalApi.dashboard.mockResolvedValue({ success: true, data: { stats: { today: 0, patients: 0, pending: 0 }, schedule: [] } });
+    doctorPortalApi.appointments.mockResolvedValue({ success: true, appointments: [] });
+    renderPage();
+    expect(await screen.findByText('No appointments in the last 6 months')).toBeInTheDocument();
+    expect(screen.getAllByText('No appointments yet')).toHaveLength(2);
+    expect(screen.getByText('Nothing booked for the next 7 days')).toBeInTheDocument();
+    expect(screen.getByText('No paid visits in the last 6 months')).toBeInTheDocument();
+    expect(screen.getByText("You're all caught up")).toBeInTheDocument();
+    expect(screen.getByText('No earnings last month')).toBeInTheDocument();
+  });
+
+  it('keeps the rest of the dashboard when the statistics fail to load', async () => {
+    doctorPortalApi.appointments.mockRejectedValue({ response: { status: 500, data: { message: 'Internal server error' } } });
+    renderPage();
+    expect(await screen.findByText("Couldn't load your practice statistics.")).toBeInTheDocument();
+    expect(screen.getByText('John Smith')).toBeInTheDocument();
+    expect(screen.getByText('Earnings This Month').closest('.stat-card').querySelector('.stat-card__value')).toHaveTextContent('—');
   });
 
   it('shows the stats and today\'s schedule from the nested data object', async () => {

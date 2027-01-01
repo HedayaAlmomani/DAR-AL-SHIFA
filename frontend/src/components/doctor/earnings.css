@@ -1,0 +1,77 @@
+/* Earnings (doctor). Every colour comes from the Settings theme (--app-*); a payment tag's --tone is
+   set by the page to the primary or secondary colour. */
+
+/* ---------- KPI row: total tile and the shared StatCard, tightened ---------- */
+.earn__kpis { margin-bottom: 12px; }
+.earn .stat-card .ant-card-body { padding: 12px 14px; }
+.earn .stat-card .ant-flex { gap: 12px !important; }
+.earn .stat-card__icon { width: 38px; height: 38px; border-radius: 10px; font-size: 17px; }
+.earn .stat-card__label { font-size: 12px; }
+.earn .stat-card__value { font-size: 20px; line-height: 1.35; }
+
+.earn__total.gradient-banner { height: 100%; padding: 12px 14px; box-shadow: var(--app-shadow); }
+.earn__total.gradient-banner::after { width: 130px; height: 130px; top: -44px; inset-inline-end: -40px; }
+.earn__total-body { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; }
+.earn__total-icon {
+  width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0; font-size: 17px;
+  display: inline-flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.18);
+}
+.earn__total-label,
+.earn__total-hint { display: block; font-size: 12px; color: rgba(255, 255, 255, 0.85); }
+.earn__total-value { font-size: 20px; font-weight: 700; line-height: 1.35; }
+.earn__total-skeleton.ant-skeleton-input { width: 110px !important; margin: 4px 0; opacity: 0.6; }
+
+/* ---------- Cards ---------- */
+.earn__card { margin-bottom: 12px; }
+.earn__card > .ant-card-head { min-height: 44px; font-size: 13.5px; }
+.earn__card > .ant-card-body { padding: 12px 14px 14px; }
+.earn__chart-card > .ant-card-body { padding-top: 16px; }
+.earn__note { display: block; margin-top: 10px; font-size: 11.5px; color: var(--app-text-secondary); line-height: 1.45; }
+.earn__chart-empty { margin: 24px 0; }
+.earn__records { font-size: 12px; color: var(--app-text-secondary); }
+
+/* ---------- Filters ---------- */
+.earn__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.earn__toolbar .ant-picker { width: 260px; }
+.earn__toolbar .ant-input-affix-wrapper { width: 250px; }
+.earn__toolbar.is-compact .ant-picker,
+.earn__toolbar.is-compact .ant-input-affix-wrapper { width: 100%; }
+.earn__filtered { margin-inline-start: auto; font-size: 12px; color: var(--app-text-secondary); }
+.earn__empty { margin: 20px 0; }
+
+/* ---------- Table ---------- */
+.earn__table .ant-table { background: transparent; }
+.earn__table .ant-table-container { border: 1px solid var(--app-border); border-radius: 12px; overflow: hidden; }
+.earn__table .ant-table-thead > tr > th {
+  font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--app-text-secondary);
+  background: color-mix(in srgb, var(--app-text) 3%, transparent); padding-block: 8px;
+}
+.earn__table .ant-table-thead > tr > th::before { display: none; }
+.earn__table .ant-table-tbody > tr > td { padding-block: 9px; vertical-align: middle; }
+.earn__table .ant-table-tbody > tr.ant-table-row:hover > td { background: color-mix(in srgb, var(--app-primary) 4%, transparent); }
+.earn__table .ant-table-summary > tr > td {
+  padding-block: 9px; font-weight: 600; border-bottom: 0;
+  background: color-mix(in srgb, var(--app-text) 3%, transparent);
+}
+.earn__table .ant-pagination { margin: 12px 0 0; }
+
+/* ---------- Cells ---------- */
+.earn__id { font-weight: 600; color: var(--app-primary); font-variant-numeric: tabular-nums; }
+.earn__name { display: block; font-size: 13px; font-weight: 600; }
+.earn__sub { display: block; font-size: 12px; color: var(--app-text-secondary); }
+.earn__amount { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.earn__status { display: flex; flex-wrap: wrap; gap: 4px; }
+.earn__status .ant-tag { margin: 0; font-size: 11.5px; }
+/* Text mixed toward the page text colour keeps it readable on the light tint in both modes. */
+.earn__method.is-toned.ant-tag {
+  border: 0;
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  color: color-mix(in srgb, var(--tone) 78%, var(--app-text));
+}
+
+/* ---------- Phone cards ---------- */
+.earn__cards { display: flex; flex-direction: column; gap: 8px; }
+.earn__item.ant-card { border-radius: 12px; }
+.earn__item > .ant-card-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.earn__item-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.earn__cards-total { display: flex; justify-content: space-between; padding: 4px 2px; font-weight: 600; }

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
+import dayjs from 'dayjs';
 import i18n from '../../i18n/config';
 import './helpers';
 import { renderWithProviders } from '../renderWithProviders';
@@ -11,7 +12,10 @@ vi.mock('../../services/doctorPortal', async (importOriginal) => {
   const actual = await importOriginal();
   return {
     ...actual,
-    doctorPortalApi: { dashboard: vi.fn(), reviews: vi.fn(), availability: vi.fn(), profile: vi.fn(), noShow: vi.fn(), complete: vi.fn() },
+    doctorPortalApi: {
+      dashboard: vi.fn(), reviews: vi.fn(), availability: vi.fn(), profile: vi.fn(), noShow: vi.fn(), complete: vi.fn(),
+      appointments: vi.fn(),
+    },
   };
 });
 
@@ -35,6 +39,14 @@ describe('doctor portal in Arabic', () => {
       ] },
     });
     doctorPortalApi.reviews.mockResolvedValue({ success: true, averageRating: 0, reviewCount: 0, reviews: [] });
+    const today = `${dayjs().format('YYYY-MM-DD')}T00:00:00.000Z`;
+    doctorPortalApi.appointments.mockResolvedValue({
+      success: true,
+      appointments: [
+        { id: 9, patientId: 2, status: 'COMPLETED', date: today },
+        { id: 10, patientId: 3, status: 'MISSED', date: today },
+      ],
+    });
     renderWithProviders(<DoctorDashboardPage />, { route: '/doctor/dashboard', session });
 
     expect(await screen.findByText('جدول اليوم')).toBeInTheDocument();
@@ -46,6 +58,11 @@ describe('doctor portal in Arabic', () => {
     expect(screen.getByText('غياب متكرر · 2')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /تعليم كمكتمل/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /لم يحضر/ })).toBeInTheDocument();
+    // The practice statistics are in Arabic as well.
+    expect(await screen.findByTestId('attendance-rate')).toHaveTextContent('50%');
+    expect(screen.getByText('المواعيد شهرياً')).toBeInTheDocument();
+    expect(screen.getByText('نسبة الحضور')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /طلبات مواعيد بانتظار ردك/ })).toHaveTextContent('3');
   });
 
   it('renders the availability editor with Arabic day names', async () => {

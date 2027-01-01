@@ -73,7 +73,8 @@ describe('MySchedulePage', () => {
   it('loads the current Monday-to-Sunday week and shows today\'s agenda', async () => {
     renderPage();
     expect(screen.getByRole('heading', { name: 'My Schedule' })).toBeInTheDocument();
-    expect(await screen.findByText('John Smith')).toBeInTheDocument();
+    // The name can also show in the Next patient card, depending on the time of day.
+    expect((await screen.findAllByText('John Smith')).length).toBeGreaterThan(0);
     expect(doctorPortalApi.schedule).toHaveBeenCalledWith(weekStart, weekEnd);
     expect(screen.getByText('Lunch break')).toBeInTheDocument();
     expect(screen.getAllByText('Blocked').length).toBeGreaterThan(0);
@@ -117,7 +118,7 @@ describe('MySchedulePage', () => {
   it('requires a reason to block a slot and sends the original payload', async () => {
     doctorPortalApi.blockSlot.mockResolvedValue({ success: true, blockedSlot: { id: 5 } });
     renderPage();
-    await screen.findByText('John Smith');
+    await screen.findAllByText('John Smith');
     fireEvent.click(screen.getByRole('button', { name: /Block Slot/ }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Block a Time Slot')).toBeInTheDocument();
@@ -141,7 +142,7 @@ describe('MySchedulePage', () => {
   it('shows the server error inside the block modal', async () => {
     doctorPortalApi.blockSlot.mockRejectedValue({ response: { data: { message: 'A non-cancelled appointment already exists in this slot' } } });
     renderPage();
-    await screen.findByText('John Smith');
+    await screen.findAllByText('John Smith');
     fireEvent.click(screen.getByRole('button', { name: /Block Slot/ }));
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByPlaceholderText(/Lunch break/), { target: { value: 'Meeting' } });
@@ -163,7 +164,7 @@ describe('MySchedulePage', () => {
 
   it('moves between weeks and back to this week', async () => {
     renderPage();
-    await screen.findByText('John Smith');
+    await screen.findAllByText('John Smith');
     fireEvent.click(screen.getByRole('button', { name: 'Next week' }));
     await waitFor(() =>
       expect(doctorPortalApi.schedule).toHaveBeenLastCalledWith(toLocalDateStr(monday.add(7, 'day')), toLocalDateStr(monday.add(13, 'day')))
@@ -184,17 +185,108 @@ describe('MySchedulePage', () => {
     expect(await screen.findByText('Failed to load your schedule.')).toBeInTheDocument();
   });
 
+  it('switches to the month view and opens a day from it', async () => {
+    renderPage();
+    await screen.findAllByText('John Smith');
+    fireEvent.click(screen.getByRole('radio', { name: 'Month' }));
+    const first = dayjs().startOf('month');
+    const last = dayjs().endOf('month').startOf('day');
+    const gridStart = first.subtract((first.day() + 6) % 7, 'day');
+    const gridEnd = last.subtract((last.day() + 6) % 7, 'day').add(6, 'day');
+    await waitFor(() =>
+      expect(doctorPortalApi.schedule).toHaveBeenLastCalledWith(toLocalDateStr(gridStart), toLocalDateStr(gridEnd))
+    );
+    expect(screen.getByTestId('week-range')).toHaveTextContent(dayjs().format('MMMM YYYY'));
+    expect(screen.getByRole('button', { name: /This month/ })).toBeDisabled();
+
+    fireEvent.click(await screen.findByRole('button', { name: `${dayjs().format('dddd, D MMMM')}, 1 visit, Blocked` }));
+    expect(screen.getByRole('radio', { name: 'Day' })).toBeChecked();
+    expect(screen.getByTestId('week-range')).toHaveTextContent(dayjs().format('dddd, D MMM YYYY'));
+    expect(screen.getByRole('button', { name: /Open appointment with John Smith/ })).toBeInTheDocument();
+  });
+
+  it('steps through single days in the day view', async () => {
+    renderPage();
+    await screen.findAllByText('John Smith');
+    fireEvent.click(screen.getByRole('radio', { name: 'Day' }));
+    expect(screen.getByRole('button', { name: /Today/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Next day' }));
+    expect(screen.getByTestId('week-range')).toHaveTextContent(dayjs().add(1, 'day').format('dddd, D MMM YYYY'));
+    fireEvent.click(screen.getByRole('button', { name: /Today/ }));
+    expect(screen.getByRole('button', { name: /Today/ })).toBeDisabled();
+    expect(screen.getByTestId('week-range')).toHaveTextContent(dayjs().format('dddd, D MMM YYYY'));
+  });
+
+  describe('today panel', () => {
+    const todayAt = (hour) => dayjs(today).hour(hour).toDate();
+    const withMoreVisits = {
+      ...schedule,
+      appointments: [
+        ...schedule.appointments,
+        { ...schedule.appointments[0], id: 2, patientId: 10, patientName: 'Mary Jones', time: '11:30 AM', status: 'PENDING', noShowCount: 0 },
+        { ...schedule.appointments[0], id: 3, patientId: 11, patientName: 'Sam Lee', time: '08:30 AM', status: 'COMPLETED', noShowCount: 0 },
+      ],
+    };
+    const kpi = (label) => screen.getByText(label).previousSibling;
+
+    afterEach(() => vi.useRealTimers());
+
+    it('shows the next patient, the rest of today and the summary strip', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(todayAt(9));
+      doctorPortalApi.schedule.mockResolvedValue(withMoreVisits);
+      renderPage();
+      fireEvent.click(await screen.findByRole('button', { name: 'View appointment' }));
+      const dialog = await screen.findByRole('dialog');
+      expect(within(dialog).getByText('John Smith')).toBeInTheDocument();
+
+      expect(screen.getByText('Later today')).toBeInTheDocument();
+      expect(screen.getAllByText('Mary Jones')).toHaveLength(2); // day list + Later today
+      expect(screen.getAllByText('Sam Lee')).toHaveLength(1); // already seen, so only in the day list
+      expect(kpi('appointments')).toHaveTextContent('3');
+      expect(kpi('completed')).toHaveTextContent('1');
+      expect(kpi('upcoming')).toHaveTextContent('2');
+      expect(kpi('blocked')).toHaveTextContent('1');
+    });
+
+    it('says when nobody else is due today', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(todayAt(23));
+      doctorPortalApi.schedule.mockResolvedValue(withMoreVisits);
+      renderPage();
+      expect(await screen.findByText('No more patients today.')).toBeInTheDocument();
+      expect(screen.getByText('Nothing else today.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'View appointment' })).not.toBeInTheDocument();
+      expect(kpi('upcoming')).toHaveTextContent('0');
+    });
+  });
+
   describe('on wide screens', () => {
     useWideScreen();
 
     it('renders the weekly grid with hour rows, appointments and blocks', async () => {
       renderPage();
-      expect(await screen.findByText('John Smith')).toBeInTheDocument();
+      // The name can also show in the Next patient card, depending on the time of day.
+      expect((await screen.findAllByText('John Smith')).length).toBeGreaterThan(0);
       expect(screen.getAllByText('08:00 AM').length).toBeGreaterThan(0);
       expect(screen.getAllByText('06:00 PM').length).toBeGreaterThan(0);
       expect(screen.getByText('Lunch break')).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /Open appointment with John Smith/ }));
       expect(await screen.findByText('Appointment Details')).toBeInTheDocument();
+    });
+
+    it('counts visits per day and narrows the grid to one day in the day view', async () => {
+      renderPage();
+      await screen.findAllByText('John Smith');
+      expect(screen.getByText('1 visit')).toBeInTheDocument();
+      expect(screen.getAllByText('No visits')).toHaveLength(6);
+
+      fireEvent.click(screen.getByRole('radio', { name: 'Day' }));
+      expect(screen.getByRole('region', { name: `Schedule for ${dayjs().format('dddd, D MMM YYYY')}` })).toBeInTheDocument();
+      expect(screen.queryAllByText('No visits')).toHaveLength(0);
+      expect(screen.getByText('1 visit')).toBeInTheDocument();
+      expect(screen.getByText('Lunch break')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Open appointment with John Smith/ })).toBeInTheDocument();
     });
   });
 });

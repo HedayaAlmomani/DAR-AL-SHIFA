@@ -63,11 +63,18 @@ describe('DoctorProfilePage', () => {
     [{ status: 'REJECTED', profileStatus: 'NOT_SUBMITTED' }, /Your account has been rejected/],
     [{ profileStatus: 'NOT_SUBMITTED' }, /Please complete your profile and submit it for review/],
     [{ profileStatus: 'PENDING_REVIEW' }, /Your profile is under review by admin/],
-    [{ profileStatus: 'APPROVED' }, /Your profile is live and visible to patients/],
     [{ profileStatus: 'REJECTED' }, /Your profile was rejected/],
   ])('shows the right status banner for %o', async (changes, text) => {
     renderPage({ ...baseDoctor, ...changes });
     expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.queryByText('Live, visible to patients')).toBeNull();
+  });
+
+  it('shows a live chip in the header card instead of a banner once the profile is live', async () => {
+    renderPage();
+    expect(await screen.findByText('Live, visible to patients')).toBeInTheDocument();
+    expect(screen.queryByText(/Your profile is live and visible to patients/)).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('locks the form while the account is pending or the profile is under review', async () => {

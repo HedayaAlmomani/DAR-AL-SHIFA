@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import {
-  Alert, App, Button, Card, Col, Descriptions, Divider, Flex, Form, Input, InputNumber, Modal, Row, Select, Space,
+  Alert, App, Button, Card, Col, ConfigProvider, Descriptions, Divider, Flex, Form, Input, InputNumber, Modal, Row, Select,
   Typography,
 } from 'antd';
-import { CameraOutlined, SendOutlined, UndoOutlined, UserOutlined } from '@ant-design/icons';
+import { CameraOutlined, SendOutlined, UndoOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import PageHeader from '../../components/common/PageHeader';
 import PageLoader from '../../components/common/PageLoader';
 import ErrorState from '../../components/common/ErrorState';
 import StatusTag from '../../components/common/StatusTag';
@@ -18,8 +17,14 @@ import { getErrorMessage } from '../../services/api';
 import { useAuth } from '../../contexts/authContext';
 import { fullName } from '../../utils/format';
 import { useDayFormat } from '../../components/doctor/useDayFormat';
+import { COMPACT_THEME } from '../../theme/compactTheme';
+import '../../components/doctor/doctorProfile.css';
+
+const feeNumber = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
+const isBlank = (value) => value === null || value === undefined || String(value).trim() === '';
 
 // Status banner: account approval first, then the profile review state (as in the original page).
+// A live profile has no banner: the header card shows a "Live, visible to patients" chip instead.
 function StatusBanner({ status, profileStatus }) {
   const { t } = useTranslation();
   let banner = null;
@@ -29,7 +34,6 @@ function StatusBanner({ status, profileStatus }) {
   else if (status === 'APPROVED') {
     if (profileStatus === 'NOT_SUBMITTED') banner = { type: 'info', text: t('doctor.profile.banners.notSubmitted') };
     else if (profileStatus === 'PENDING_REVIEW') banner = { type: 'warning', text: t('doctor.profile.banners.underReview') };
-    else if (profileStatus === 'APPROVED') banner = { type: 'success', text: t('doctor.profile.banners.live') };
     else if (profileStatus === 'REJECTED') banner = { type: 'error', text: t('doctor.profile.banners.profileRejected') };
   }
   if (!banner) return null;
@@ -84,11 +88,15 @@ function ProfileForm({ doctor, onStatus }) {
   const [photo, setPhoto] = useState(doctor.profilePhoto || '');
   const [photoOpen, setPhotoOpen] = useState(false);
   const specialisation = Form.useWatch('specialisation', form);
+  const qualifications = Form.useWatch('qualifications', form);
+  const experience = Form.useWatch('experience', form);
+  const consultationFee = Form.useWatch('consultationFee', form);
   const options = useSpecialisationOptions(doctor.specialisation);
 
   const isAccountApproved = doctor.status === 'APPROVED';
   const isUnderReview = doctor.profileStatus === 'PENDING_REVIEW';
   const locked = !isAccountApproved || isUnderReview;
+  const isLive = isAccountApproved && doctor.profileStatus === 'APPROVED';
 
   const initialValues = {
     bio: doctor.bio ?? '',
@@ -146,11 +154,30 @@ function ProfileForm({ doctor, onStatus }) {
         ? t('doctor.profile.resubmit')
         : t('doctor.profile.submit');
 
+  // The header card mirrors the form as the doctor edits it, like the speciality always did.
+  const specialisationLabel =
+    options.find((o) => o.value === specialisation)?.label || specialisation || t('doctor.profile.noSpecialisation');
+  const experienceText = isBlank(experience) ? '—' : String(experience).trim();
+  const stats = [
+    {
+      key: 'experience',
+      value: experienceText,
+      label: /^\d+(\.\d+)?$/.test(experienceText) ? t('doctor.profile.hero.years') : t('doctor.profile.hero.experience'),
+    },
+    {
+      key: 'fee',
+      value: isBlank(consultationFee) || !Number.isFinite(Number(consultationFee))
+        ? '—'
+        : `${t('common.currency')} ${feeNumber.format(Number(consultationFee))}`,
+      label: t('doctor.profile.hero.fee'),
+    },
+  ];
+
   return (
-    <Card className="surface-card">
-      <Flex align="center" gap={20} wrap style={{ marginBottom: 4 }}>
-        <div style={{ position: 'relative' }}>
-          <DoctorAvatar person={doctor} src={photo || undefined} size={96} />
+    <>
+      <div className="gradient-banner doctor-profile__hero">
+        <div className="doctor-profile__photo">
+          <DoctorAvatar person={doctor} src={photo || undefined} size={68} />
           {!locked && (
             <Button
               shape="circle"
@@ -159,120 +186,145 @@ function ProfileForm({ doctor, onStatus }) {
               icon={<CameraOutlined />}
               aria-label={t('doctor.profile.changePhoto')}
               onClick={() => setPhotoOpen(true)}
-              style={{ position: 'absolute', bottom: 0, insetInlineEnd: 0 }}
+              className="doctor-profile__photo-btn"
             />
           )}
         </div>
-        <div style={{ minWidth: 0 }}>
-          <Typography.Title level={4} style={{ margin: 0 }}>
+        <div className="doctor-profile__identity">
+          <Typography.Title level={4} className="doctor-profile__name">
             {t('doctor.common.drName', { name: fullName(doctor) })}
           </Typography.Title>
-          <Typography.Text type="secondary">
-            {options.find((o) => o.value === specialisation)?.label || specialisation || t('doctor.profile.noSpecialisation')}
+          <Typography.Text type="secondary" className="doctor-profile__meta">
+            {[specialisationLabel, qualifications?.trim()].filter(Boolean).join(' · ')}
           </Typography.Text>
-          {!locked && (
-            <div>
-              <Button type="link" onClick={() => setPhotoOpen(true)} style={{ paddingInline: 0 }}>
+          <div className="doctor-profile__badges">
+            {isLive ? (
+              <span className="doctor-profile__live-chip">
+                <span className="doctor-profile__live-dot" aria-hidden="true" />
+                {t('doctor.profile.liveChip')}
+              </span>
+            ) : (
+              <StatusTag status={doctor.profileStatus} />
+            )}
+            {!locked && (
+              <Button type="link" onClick={() => setPhotoOpen(true)} className="doctor-profile__change-photo">
                 {t('doctor.profile.changePhoto')}
               </Button>
-            </div>
-          )}
+            )}
+          </div>
         </div>
-      </Flex>
-      <Divider />
+        <div className="doctor-profile__stats">
+          {stats.map((stat) => (
+            <div key={stat.key} className="doctor-profile__stat">
+              <div className="doctor-profile__stat-value text-ltr">{stat.value}</div>
+              <div className="doctor-profile__stat-label">{stat.label}</div>
+            </div>
+          ))}
+        </div>
+      </div>
 
-      <Form
-        form={form}
-        layout="vertical"
-        initialValues={initialValues}
-        disabled={locked}
-        onFinish={onFinish}
-        onFinishFailed={() => onStatus({ type: 'error', text: t('doctor.profile.fillRequired') })}
-        onValuesChange={() => onStatus(null)}
-        style={{ opacity: locked ? 0.8 : 1 }}
-      >
-        <Form.Item
-          name="bio"
-          label={t('doctor.profile.bio')}
-          rules={[requiredText(t('doctor.profile.errors.bio')), { max: 1000, message: t('doctor.profile.errors.bioMax') }]}
+      <Card className="surface-card doctor-profile__form-card">
+        <div className="doctor-profile__section-head">
+          <Typography.Title level={5}>{t('doctor.profile.publicInfo')}</Typography.Title>
+          <Typography.Text type="secondary">{t('doctor.profile.publicInfoHint')}</Typography.Text>
+        </div>
+
+        <Form
+          form={form}
+          layout="vertical"
+          initialValues={initialValues}
+          disabled={locked}
+          onFinish={onFinish}
+          onFinishFailed={() => onStatus({ type: 'error', text: t('doctor.profile.fillRequired') })}
+          onValuesChange={() => onStatus(null)}
+          style={{ opacity: locked ? 0.8 : 1 }}
         >
-          <Input.TextArea rows={4} maxLength={1000} showCount placeholder={t('doctor.profile.bioPlaceholder')} />
-        </Form.Item>
-        <Row gutter={16}>
-          <Col xs={24} sm={12}>
-            <Form.Item
-              name="qualifications"
-              label={t('doctor.profile.qualifications')}
-              rules={[requiredText(t('doctor.profile.errors.qualifications'))]}
-            >
-              <Input placeholder={t('doctor.profile.qualificationsPlaceholder')} />
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={12}>
-            <Form.Item
-              name="experience"
-              label={t('doctor.profile.experience')}
-              rules={[requiredText(t('doctor.profile.errors.experience'))]}
-            >
-              <Input placeholder={t('doctor.profile.experiencePlaceholder')} />
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={12}>
-            <Form.Item
-              name="specialisation"
-              label={t('doctor.profile.specialisation')}
-              rules={[{ required: true, message: t('doctor.profile.errors.specialisation') }]}
-            >
-              <Select options={options} placeholder={t('doctor.profile.selectSpecialisation')} showSearch={{ optionFilterProp: 'label' }} />
-            </Form.Item>
-          </Col>
-          <Col xs={24} sm={12}>
-            <Form.Item
-              name="consultationFee"
-              label={t('doctor.profile.fee')}
-              extra={t('doctor.profile.feeHint')}
-              rules={[
-                { required: true, message: t('doctor.profile.errors.fee') },
-                {
-                  validator: (_, value) =>
-                    value === null || value === undefined || value === '' || Number(value) >= 0
-                      ? Promise.resolve()
-                      : Promise.reject(new Error(t('doctor.profile.errors.feeNegative'))),
-                },
-              ]}
-            >
-              <InputNumber min={0} step={50} prefix={t('common.currency')} placeholder="150" style={{ width: '100%' }} />
-            </Form.Item>
-          </Col>
-        </Row>
+          <Form.Item
+            name="bio"
+            label={t('doctor.profile.bio')}
+            rules={[requiredText(t('doctor.profile.errors.bio')), { max: 1000, message: t('doctor.profile.errors.bioMax') }]}
+          >
+            <Input.TextArea rows={3} maxLength={1000} showCount placeholder={t('doctor.profile.bioPlaceholder')} />
+          </Form.Item>
+          <Row gutter={16}>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="qualifications"
+                label={t('doctor.profile.qualifications')}
+                rules={[requiredText(t('doctor.profile.errors.qualifications'))]}
+              >
+                <Input placeholder={t('doctor.profile.qualificationsPlaceholder')} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="specialisation"
+                label={t('doctor.profile.specialisation')}
+                rules={[{ required: true, message: t('doctor.profile.errors.specialisation') }]}
+              >
+                <Select options={options} placeholder={t('doctor.profile.selectSpecialisation')} showSearch={{ optionFilterProp: 'label' }} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="experience"
+                label={t('doctor.profile.experience')}
+                rules={[requiredText(t('doctor.profile.errors.experience'))]}
+              >
+                <Input placeholder={t('doctor.profile.experiencePlaceholder')} />
+              </Form.Item>
+            </Col>
+            <Col xs={24} sm={12}>
+              <Form.Item
+                name="consultationFee"
+                label={t('doctor.profile.fee')}
+                extra={t('doctor.profile.feeHint')}
+                rules={[
+                  { required: true, message: t('doctor.profile.errors.fee') },
+                  {
+                    validator: (_, value) =>
+                      value === null || value === undefined || value === '' || Number(value) >= 0
+                        ? Promise.resolve()
+                        : Promise.reject(new Error(t('doctor.profile.errors.feeNegative'))),
+                  },
+                ]}
+              >
+                <InputNumber min={0} step={50} prefix={t('common.currency')} placeholder="150" style={{ width: '100%' }} />
+              </Form.Item>
+            </Col>
+          </Row>
 
-        {doctor.profileStatus === 'APPROVED' && !locked && (
-          <Typography.Paragraph type="secondary" style={{ fontSize: 13 }}>{t('doctor.profile.liveHint')}</Typography.Paragraph>
-        )}
+          <div className="doctor-profile__form-footer">
+            <Divider style={{ margin: '4px 0 18px' }} />
+            <Flex align="center" gap={12} wrap>
+              {doctor.profileStatus === 'APPROVED' && !locked && (
+                <Typography.Text type="secondary" className="doctor-profile__footer-hint">{t('doctor.profile.liveHint')}</Typography.Text>
+              )}
+              <Flex gap={10} wrap className="doctor-profile__actions">
+                {!locked && (
+                  <Button icon={<UndoOutlined />} onClick={discard} htmlType="button">
+                    {t('doctor.profile.discard')}
+                  </Button>
+                )}
+                <Button type="primary" htmlType="submit" icon={<SendOutlined />} loading={save.isPending} disabled={locked}>
+                  {submitLabel}
+                </Button>
+              </Flex>
+            </Flex>
+          </div>
+        </Form>
 
-        <Divider style={{ margin: '8px 0 20px' }} />
-        <Flex justify="end" gap={10} wrap>
-          {!locked && (
-            <Button icon={<UndoOutlined />} onClick={discard} htmlType="button">
-              {t('doctor.profile.discard')}
-            </Button>
-          )}
-          <Button type="primary" htmlType="submit" icon={<SendOutlined />} loading={save.isPending} disabled={locked}>
-            {submitLabel}
-          </Button>
-        </Flex>
-      </Form>
-
-      <PhotoModal
-        open={photoOpen}
-        current={photo}
-        onCancel={() => setPhotoOpen(false)}
-        onSave={(url) => {
-          if (url) setPhoto(url);
-          setPhotoOpen(false);
-        }}
-      />
-    </Card>
+        <PhotoModal
+          open={photoOpen}
+          current={photo}
+          onCancel={() => setPhotoOpen(false)}
+          onSave={(url) => {
+            if (url) setPhoto(url);
+            setPhotoOpen(false);
+          }}
+        />
+      </Card>
+    </>
   );
 }
 
@@ -283,13 +335,9 @@ export default function DoctorProfilePage() {
   const query = useQuery({ queryKey: doctorPortalKeys.profile(), queryFn: doctorPortalApi.profile });
   const doctor = query.data?.doctor;
 
-  const header = (
-    <PageHeader
-      icon={<UserOutlined />}
-      title={t('doctor.profile.title')}
-      subtitle={doctor?.firstName ? t('doctor.profile.greeting', { name: doctor.firstName }) : t('doctor.profile.subtitle')}
-    />
-  );
+  // No visible page title: the header card already says whose profile this is.
+  // The heading stays for screen readers, so the page still has a name.
+  const header = <h1 className="doctor-profile__sr-only">{t('doctor.profile.title')}</h1>;
 
   if (query.isLoading) return <div>{header}<PageLoader /></div>;
   if (query.isError || !doctor) {
@@ -302,26 +350,28 @@ export default function DoctorProfilePage() {
   }
 
   return (
-    <div>
+    <div className="doctor-profile">
       {header}
       <StatusBanner status={doctor.status} profileStatus={doctor.profileStatus || 'NOT_SUBMITTED'} />
-      <Row gutter={[20, 20]}>
-        <Col xs={24} lg={15} xl={16}>
-          <ProfileForm
-            key={`${doctor.updatedAt}-${doctor.profileStatus}`}
-            doctor={{ ...doctor, profileStatus: doctor.profileStatus || 'NOT_SUBMITTED' }}
-            onStatus={setStatus}
-          />
-          {status && (
-            <Alert type={status.type} showIcon title={status.text} style={{ marginTop: 16 }} />
-          )}
-        </Col>
-        <Col xs={24} lg={9} xl={8}>
-          <Space orientation="vertical" size={20} style={{ width: '100%' }}>
+      <ConfigProvider theme={COMPACT_THEME}>
+        <Row gutter={[16, 16]}>
+          <Col xs={24} lg={15} xl={16} className="doctor-profile__col">
+            <ProfileForm
+              key={`${doctor.updatedAt}-${doctor.profileStatus}`}
+              doctor={{ ...doctor, profileStatus: doctor.profileStatus || 'NOT_SUBMITTED' }}
+              onStatus={setStatus}
+            />
+            {status && (
+              <Alert type={status.type} showIcon title={status.text} />
+            )}
+          </Col>
+          <Col xs={24} lg={9} xl={8} className="doctor-profile__col">
             <Card className="surface-card" title={t('doctor.profile.account')}>
               <Descriptions
                 column={1}
                 size="small"
+                colon={false}
+                className="doctor-profile__details"
                 items={[
                   { key: 'email', label: t('doctor.profile.email'), children: <span className="text-ltr">{doctor.email || '—'}</span> },
                   { key: 'phone', label: t('doctor.profile.phone'), children: <span className="text-ltr">{doctor.phone || '—'}</span> },
@@ -333,9 +383,9 @@ export default function DoctorProfilePage() {
               />
             </Card>
             <ChangePasswordCard />
-          </Space>
-        </Col>
-      </Row>
+          </Col>
+        </Row>
+      </ConfigProvider>
     </div>
   );
 }

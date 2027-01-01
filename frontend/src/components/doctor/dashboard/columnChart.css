@@ -1,0 +1,51 @@
+/* Column chart shared by the doctor dashboard and the Earnings page. Colours come from the theme (--app-*). */
+
+.dchart {
+  --dchart-pad: 18px; /* room above the tallest column for its value */
+  --dchart-grid: var(--app-border);
+  --dchart-axis: color-mix(in srgb, var(--app-text) 22%, transparent);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: var(--dchart-h) auto;
+  column-gap: 8px;
+  font-size: 11px;
+  color: var(--app-text-secondary);
+}
+.dchart__yaxis { position: relative; font-variant-numeric: tabular-nums; }
+.dchart__sizer { display: block; height: 0; visibility: hidden; white-space: nowrap; }
+.dchart__tick {
+  position: absolute; inset-inline-end: 0; bottom: calc((100% - var(--dchart-pad)) * var(--at));
+  transform: translateY(50%); line-height: 1; white-space: nowrap;
+}
+.dchart__plot { position: relative; border-bottom: 1px solid var(--dchart-axis); }
+.dchart__gridline {
+  position: absolute; inset-inline: 0; bottom: calc((100% - var(--dchart-pad)) * var(--at));
+  border-top: 1px solid var(--dchart-grid);
+}
+.dchart__cols { position: absolute; inset: 0; display: flex; }
+.dchart__band {
+  flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  border-radius: 6px 6px 0 0; outline: none; cursor: default; transition: background 0.15s;
+}
+.dchart__band:hover,
+.dchart__band:focus-visible { background: color-mix(in srgb, var(--app-text) 5%, transparent); }
+.dchart__band:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--app-primary) 55%, transparent); }
+.dchart__cap { margin-bottom: 4px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Thin columns (at most 24px), rounded at the data end, square on the baseline, 2px gaps between segments. */
+.dchart__stack {
+  width: min(24px, 56%); height: calc((100% - var(--dchart-pad)) * var(--at));
+  display: flex; flex-direction: column; gap: 2px;
+}
+.dchart__stack span { flex: 1 1 0; min-height: 2px; }
+.dchart__stack span:first-child { border-radius: 4px 4px 0 0; }
+.dchart__xaxis { grid-column: 2; display: flex; padding-top: 6px; }
+.dchart__xaxis span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dchart__xaxis .is-current { color: var(--app-text); font-weight: 600; }
+
+/* Tooltip (rendered outside the page, so these classes are not scoped). */
+.dchart-tip { display: grid; gap: 3px; min-width: 120px; font-size: 12px; }
+.dchart-tip__title { font-weight: 600; margin-bottom: 2px; }
+.dchart-tip__row { display: flex; align-items: center; gap: 6px; }
+.dchart-tip__row span:last-child:not(.dchart-tip__key) { opacity: 0.8; }
+.dchart-tip__key { width: 10px; height: 2px; border-radius: 1px; flex-shrink: 0; }
+.dchart-tip__note { margin-top: 2px; opacity: 0.75; }

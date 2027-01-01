@@ -141,7 +141,7 @@ export default function DashboardLayout({ role: roleProp }) {
       )}
       <Layout>
         <Header className="dashboard-header">
-          <Flex align="center" gap={12} style={{ minWidth: 0 }}>
+          <Flex align="center" gap={10} style={{ minWidth: 0 }}>
             {isDesktop ? (
               <Button
                 type="text"
@@ -154,16 +154,16 @@ export default function DashboardLayout({ role: roleProp }) {
             )}
             {!isDesktop && <Logo compact />}
             {screens.md && (
-              <Typography.Text type="secondary" ellipsis>
+              <Typography.Text ellipsis className="dashboard-header__greeting">
                 {t('common.layout.greeting', { name: user?.firstName || t(`common.layout.roles.${role}`) })}
               </Typography.Text>
             )}
           </Flex>
-          <Flex align="center" gap={4}>
+          <Flex align="center" gap={8} className="dashboard-header__actions">
             {screens.sm && <LanguageSwitcher />}
             <ThemeToggle />
             <NotificationBell />
-            <UserMenu compact={!screens.md} />
+            <UserMenu compact={!screens.md} chip />
           </Flex>
         </Header>
         <Content className="dashboard-content">

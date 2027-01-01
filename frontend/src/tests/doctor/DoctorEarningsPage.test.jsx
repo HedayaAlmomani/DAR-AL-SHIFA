@@ -61,8 +61,8 @@ describe('DoctorEarningsPage', () => {
   it('draws one bar per month with the monthly total', async () => {
     renderPage();
     // Attribute selectors instead of role queries: role queries over the whole antd tree are slow.
-    const bars = () => document.querySelectorAll('[role="img"][aria-label*=": Rs."]');
-    const bar = (label) => document.querySelector(`[role="img"][aria-label="${label}"]`);
+    const bars = () => document.querySelectorAll('[role="listitem"][aria-label*=": Rs."]');
+    const bar = (label) => document.querySelector(`[role="listitem"][aria-label="${label}"]`);
     await screen.findByText('John Smith');
     await waitFor(() => expect(bar(`${thisMonth.format('MMMM YYYY')}: Rs. 1,500.00`)).not.toBeNull());
     expect(bars()).toHaveLength(6);

@@ -53,6 +53,21 @@ describe('DoctorAvailabilityPage', () => {
     expect(screen.getByText('60 mins')).toBeInTheDocument();
   });
 
+  it('draws each open day on a 24-hour bar and hatches hours with errors', async () => {
+    const { container } = renderPage();
+    await screen.findByText('Set Your Weekly Availability');
+    const segments = () => [...container.querySelectorAll('.avail__seg')];
+    // Monday 09-17, Tuesday 09-12 and 13-17; Saturday's hours are kept but the day is off.
+    expect(segments()).toHaveLength(3);
+    expect(parseFloat(segments()[0].style.width)).toBeCloseTo((8 / 24) * 100);
+    fireEvent.click(screen.getByLabelText('Toggle Wednesday'));
+    await waitFor(() => expect(segments()).toHaveLength(4));
+
+    fireEvent.click(screen.getByLabelText('Add slot for Monday'));
+    await waitFor(() => expect(segments()).toHaveLength(5));
+    expect(container.querySelectorAll('.avail__seg.is-error')).toHaveLength(0);
+  });
+
   it('saves the whole week in the original payload format', async () => {
     doctorPortalApi.updateAvailability.mockResolvedValue({ success: true, message: 'Availability updated successfully' });
     renderPage();
@@ -93,7 +108,7 @@ describe('DoctorAvailabilityPage', () => {
   });
 
   it('blocks saving when a range ends before it starts or overlaps another', async () => {
-    renderPage({
+    const { container } = renderPage({
       rows: [
         { id: 1, day: 'MONDAY', startTime: '17:00', endTime: '09:00', isActive: true },
         { id: 2, day: 'TUESDAY', startTime: '09:00', endTime: '12:00', isActive: true },
@@ -102,6 +117,9 @@ describe('DoctorAvailabilityPage', () => {
     });
     expect(await screen.findByText('End time must be after the start time')).toBeInTheDocument();
     expect(screen.getByText('These hours overlap another range on the same day')).toBeInTheDocument();
+    // The backwards Monday range has no length to draw; Tuesday's overlapping range is hatched.
+    expect(container.querySelectorAll('.avail__seg')).toHaveLength(2);
+    expect(container.querySelectorAll('.avail__seg.is-error')).toHaveLength(1);
     fireEvent.click(saveButton());
     expect(await screen.findByText('Please fix the highlighted hours before saving.')).toBeInTheDocument();
     expect(doctorPortalApi.updateAvailability).not.toHaveBeenCalled();

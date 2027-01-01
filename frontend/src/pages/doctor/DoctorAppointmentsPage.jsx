@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  App, Avatar, Badge, Button, Card, DatePicker, Empty, Flex, Form, Grid, Input, Modal, Skeleton, Space, Table, Tabs,
-  Tag, Typography,
+  App, Avatar, Badge, Button, Card, ConfigProvider, DatePicker, Empty, Flex, Form, Grid, Input, Modal, Skeleton, Table,
+  Tabs, Tag, Typography, theme,
 } from 'antd';
 import {
   CalendarOutlined, CheckOutlined, ClockCircleOutlined, CloseCircleOutlined, CloseOutlined,
@@ -24,6 +24,8 @@ import { getErrorMessage } from '../../services/api';
 import { useDayFormat } from '../../components/doctor/useDayFormat';
 import { toLocalDateStr } from '../../utils/booking';
 import { formatCurrency } from '../../utils/format';
+import { COMPACT_THEME } from '../../theme/compactTheme';
+import '../../components/doctor/appointments.css';
 
 const TAB_STATUSES = {
   pending: ['PENDING'],
@@ -34,33 +36,38 @@ const TAB_STATUSES = {
 };
 const NEWEST_FIRST = ['completed', 'noShow', 'cancelled'];
 
-const AVATAR_TONE = {
-  COMPLETED: 'var(--app-primary)',
-  CONFIRMED: '#16a34a',
-  PAID: '#16a34a',
-  CANCELLED: '#dc2626',
-  MISSED: '#dc2626',
-};
+// Avatar colour by status, from the theme: confirmed and paid use the secondary colour, declined and
+// missed the error colour, everything else the primary colour.
+function useStatusTone() {
+  const { token } = theme.useToken();
+  return (status) =>
+    ({
+      CONFIRMED: 'var(--app-secondary)',
+      PAID: 'var(--app-secondary)',
+      CANCELLED: token.colorError,
+      MISSED: token.colorError,
+    })[status] || 'var(--app-primary)';
+}
 
 function PatientCell({ appt }) {
-  const tone = AVATAR_TONE[appt.status] || 'var(--app-primary)';
+  const toneOf = useStatusTone();
   return (
-    <Flex align="center" gap={12} style={{ minWidth: 0 }}>
-      <Avatar size={42} style={{ background: `color-mix(in srgb, ${tone} 14%, transparent)`, color: tone, fontWeight: 700, flexShrink: 0 }}>
+    <div className="appts__patient">
+      <Avatar size={34} gap={7} className="appts__avatar" style={{ '--tone': toneOf(appt.status) }}>
         {nameInitials(appt.patientName)}
       </Avatar>
       <div style={{ minWidth: 0 }}>
         <Flex align="center" gap={6} wrap>
-          <Typography.Text strong>{appt.patientName}</Typography.Text>
+          <Typography.Text className="appts__name">{appt.patientName}</Typography.Text>
           <NoShowFlag count={appt.noShowCount} repeat={appt.repeatNoShow} lastAt={appt.lastNoShowAt} />
         </Flex>
         {appt.patientPhone && (
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+          <span className="appts__sub">
             <PhoneOutlined /> <span className="text-ltr">{appt.patientPhone}</span>
-          </Typography.Text>
+          </span>
         )}
       </div>
-    </Flex>
+    </div>
   );
 }
 
@@ -68,14 +75,14 @@ function WhenCell({ appt }) {
   const { t } = useTranslation();
   const { formatDay } = useDayFormat();
   return (
-    <Flex vertical gap={2}>
-      <Typography.Text style={{ fontSize: 13 }}>
+    <Flex vertical gap={1}>
+      <span className="appts__when-date">
         <CalendarOutlined style={{ color: 'var(--app-text-secondary)' }} /> {formatDay(appt.date, 'ddd, DD MMM YYYY')}
-        {isTodayAppointment(appt.date) && <Tag color="blue" variant="filled" style={{ marginInlineStart: 6 }}>{t('doctor.common.today')}</Tag>}
-      </Typography.Text>
-      <Typography.Text type="secondary" style={{ fontSize: 13 }}>
+        {isTodayAppointment(appt.date) && <Tag variant="filled" className="appts__today">{t('doctor.common.today')}</Tag>}
+      </span>
+      <span className="appts__sub">
         <ClockCircleOutlined /> <span className="text-ltr">{displayTime(appt.time)}</span>
-      </Typography.Text>
+      </span>
     </Flex>
   );
 }
@@ -85,22 +92,20 @@ function DetailsCell({ appt }) {
   return (
     <Flex vertical gap={2} style={{ minWidth: 0 }}>
       {appt.reason ? (
-        <Typography.Text style={{ fontSize: 13 }}>{t('doctor.appointments.reasonLine', { reason: appt.reason })}</Typography.Text>
+        <Typography.Text className="appts__detail">{t('doctor.appointments.reasonLine', { reason: appt.reason })}</Typography.Text>
       ) : (
-        <Typography.Text type="secondary" style={{ fontSize: 13 }}>{t('doctor.appointments.noReason')}</Typography.Text>
+        <Typography.Text type="secondary" className="appts__detail">{t('doctor.appointments.noReason')}</Typography.Text>
       )}
       {appt.notes && (
-        <Typography.Text italic style={{ fontSize: 12, color: 'var(--app-primary)' }}>
-          {t('doctor.appointments.notesLine', { notes: appt.notes })}
-        </Typography.Text>
+        <Typography.Text className="appts__detail-note">{t('doctor.appointments.notesLine', { notes: appt.notes })}</Typography.Text>
       )}
       {appt.status === 'MISSED' && (
-        <Typography.Text type="danger" style={{ fontSize: 12 }}>
+        <Typography.Text type="danger" className="appts__detail-alert">
           <WarningFilled /> {t('doctor.noShow.didNotAttend')}
         </Typography.Text>
       )}
       {appt.rejectionReason && appt.status === 'CANCELLED' && (
-        <Typography.Text type="danger" style={{ fontSize: 12 }}>
+        <Typography.Text type="danger" className="appts__detail-alert">
           {t('doctor.appointments.rejectionLine', { reason: appt.rejectionReason })}
         </Typography.Text>
       )}
@@ -112,25 +117,25 @@ function DetailsCell({ appt }) {
 function PaymentTag({ appt }) {
   const { t } = useTranslation();
   if (appt.status === 'CONFIRMED') {
-    return <Tag color="gold" variant="filled" icon={<ShopOutlined />}>{t('doctor.payment.payAtClinic')}</Tag>;
+    return <Tag color="warning" variant="filled" icon={<ShopOutlined />}>{t('doctor.payment.payAtClinic')}</Tag>;
   }
   if (appt.payment) {
     return (
-      <Tag color="green" variant="filled">
+      <Tag color="success" variant="filled">
         {t('doctor.payment.paidWith', { method: t(`doctor.payment.${appt.payment.method}`), amount: formatCurrency(appt.payment.amount) })}
       </Tag>
     );
   }
-  if (appt.status === 'PAID') return <Tag color="green" variant="filled">{t('doctor.payment.ONLINE_CARD')}</Tag>;
+  if (appt.status === 'PAID') return <Tag color="success" variant="filled">{t('doctor.payment.ONLINE_CARD')}</Tag>;
   return null;
 }
 
 function StatusCell({ appt }) {
   return (
-    <Space size={4} wrap>
+    <div className="appts__status">
       <StatusTag status={appt.status} />
       <PaymentTag appt={appt} />
-    </Space>
+    </div>
   );
 }
 
@@ -138,6 +143,7 @@ export default function DoctorAppointmentsPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { message } = App.useApp();
+  const { token } = theme.useToken();
   const queryClient = useQueryClient();
   const screens = Grid.useBreakpoint();
   const [tab, setTab] = useState('pending');
@@ -232,12 +238,15 @@ export default function DoctorAppointmentsPage() {
     setRejectOpen(true);
   };
 
+  // Table rows use small buttons; phone cards keep full-size, full-width ones.
   const renderActions = (appt, block = false) => {
+    const size = block ? undefined : 'small';
     if (appt.status === 'PENDING') {
       return (
         <Flex gap={8} wrap={false} style={block ? { width: '100%' } : undefined}>
           <Button
             type="primary"
+            size={size}
             icon={<CheckOutlined />}
             loading={accept.isPending && accept.variables === appt.id}
             disabled={accept.isPending && accept.variables !== appt.id}
@@ -246,22 +255,22 @@ export default function DoctorAppointmentsPage() {
           >
             {t('doctor.appointments.accept')}
           </Button>
-          <Button icon={<CloseOutlined />} onClick={() => openReject(appt)} block={block}>
+          <Button size={size} icon={<CloseOutlined />} onClick={() => openReject(appt)} block={block}>
             {t('doctor.appointments.decline')}
           </Button>
         </Flex>
       );
     }
-    return outcome.renderActions(appt, { block });
+    return outcome.renderActions(appt, { block, size });
   };
 
   const columns = [
-    { title: t('doctor.common.patient'), key: 'patient', render: (_, appt) => <PatientCell appt={appt} />, width: 240 },
-    { title: t('doctor.appointments.when'), key: 'when', render: (_, appt) => <WhenCell appt={appt} />, width: 210 },
+    { title: t('doctor.common.patient'), key: 'patient', render: (_, appt) => <PatientCell appt={appt} />, width: 230 },
+    { title: t('doctor.appointments.when'), key: 'when', render: (_, appt) => <WhenCell appt={appt} />, width: 190 },
     { title: t('doctor.appointments.details'), key: 'details', render: (_, appt) => <DetailsCell appt={appt} /> },
     { title: t('doctor.common.status'), key: 'status', render: (_, appt) => <StatusCell appt={appt} />, width: 150 },
     ...(['pending', 'confirmed'].includes(tab)
-      ? [{ title: t('doctor.common.actions'), key: 'actions', align: 'end', render: (_, appt) => renderActions(appt), width: 320 }]
+      ? [{ title: t('doctor.common.actions'), key: 'actions', align: 'end', render: (_, appt) => renderActions(appt), width: 260 }]
       : []),
   ];
 
@@ -276,18 +285,20 @@ export default function DoctorAppointmentsPage() {
   const list = groups[tab] || [];
 
   const tabLabel = (key, text, color) => (
-    <Flex align="center" gap={8}>
+    <span className="appts__tab">
       {text}
       {groups[key]?.length > 0 && <Badge count={groups[key].length} color={color} overflowCount={99} />}
-    </Flex>
+    </span>
   );
 
+  // Tab counts in theme colours: primary for requests, secondary for confirmed, muted for completed,
+  // the error colour for no-shows and cancellations.
   const tabs = [
     { key: 'pending', label: tabLabel('pending', t('doctor.appointments.tabs.pending'), 'var(--app-primary)') },
-    { key: 'confirmed', label: tabLabel('confirmed', t('doctor.appointments.tabs.confirmed'), '#16a34a') },
-    { key: 'completed', label: tabLabel('completed', t('doctor.appointments.tabs.completed'), '#64748b') },
-    { key: 'noShow', label: tabLabel('noShow', t('doctor.appointments.tabs.noShow'), '#dc2626') },
-    { key: 'cancelled', label: tabLabel('cancelled', t('doctor.appointments.tabs.cancelled'), '#dc2626') },
+    { key: 'confirmed', label: tabLabel('confirmed', t('doctor.appointments.tabs.confirmed'), 'var(--app-secondary)') },
+    { key: 'completed', label: tabLabel('completed', t('doctor.appointments.tabs.completed'), token.colorTextTertiary) },
+    { key: 'noShow', label: tabLabel('noShow', t('doctor.appointments.tabs.noShow'), token.colorError) },
+    { key: 'cancelled', label: tabLabel('cancelled', t('doctor.appointments.tabs.cancelled'), token.colorError) },
   ];
 
   let content;
@@ -298,7 +309,7 @@ export default function DoctorAppointmentsPage() {
   } else if (list.length === 0) {
     content = (
       <Empty
-        style={{ padding: '40px 0' }}
+        style={{ padding: '28px 0' }}
         description={
           hasFilters ? (
             <Typography.Text type="secondary">{t('doctor.appointments.empty.filtered')}</Typography.Text>
@@ -321,114 +332,122 @@ export default function DoctorAppointmentsPage() {
     content = (
       <Table
         rowKey="id"
+        size="small"
+        className="appts__table"
         columns={columns}
         dataSource={list}
-        scroll={{ x: 980 }}
+        scroll={{ x: 940 }}
         pagination={{ pageSize: 10, hideOnSinglePage: true, showSizeChanger: false }}
       />
     );
   } else {
     content = (
-      <Flex vertical gap={12}>
+      <div className="appts__cards">
         {list.slice(0, visible).map((appt) => (
-          <Card key={appt.id} size="small" className="surface-card">
-            <Flex justify="space-between" align="start" gap={8}>
+          <Card key={appt.id} size="small" className="surface-card appts__item">
+            <div className="appts__item-head">
               <PatientCell appt={appt} />
               <StatusCell appt={appt} />
-            </Flex>
-            <div style={{ margin: '12px 0' }}><WhenCell appt={appt} /></div>
+            </div>
+            <div className="appts__item-when"><WhenCell appt={appt} /></div>
             <DetailsCell appt={appt} />
-            {renderActions(appt, true) && <div style={{ marginTop: 12 }}>{renderActions(appt, true)}</div>}
+            {renderActions(appt, true)}
           </Card>
         ))}
         {list.length > visible && (
           <Button block onClick={() => setVisible((v) => v + 10)}>{t('common.actions.loadMore')}</Button>
         )}
-      </Flex>
+      </div>
     );
   }
 
   return (
-    <div>
-      <PageHeader
-        icon={<CalendarOutlined />}
-        title={t('doctor.appointments.title')}
-        subtitle={t('doctor.appointments.subtitle')}
-      />
+    <ConfigProvider theme={COMPACT_THEME}>
+      <div className="appts">
+        <PageHeader
+          icon={<CalendarOutlined />}
+          title={t('doctor.appointments.title')}
+          subtitle={t('doctor.appointments.subtitle')}
+        />
 
-      <Card className="surface-card">
-        <Flex gap={12} wrap justify="space-between" style={{ marginBottom: 8 }}>
-          <Input
-            allowClear
-            prefix={<SearchOutlined />}
-            placeholder={t('doctor.appointments.searchPlaceholder')}
-            aria-label={t('doctor.appointments.searchPlaceholder')}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{ width: screens.md ? 300 : '100%' }}
+        <Card className="surface-card appts__card">
+          <div className={`appts__toolbar${screens.md ? '' : ' is-compact'}`}>
+            <Input
+              allowClear
+              prefix={<SearchOutlined />}
+              placeholder={t('doctor.appointments.searchPlaceholder')}
+              aria-label={t('doctor.appointments.searchPlaceholder')}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+            <DatePicker.RangePicker
+              value={range}
+              onChange={(v) => setRange(v)}
+              allowEmpty={[true, true]}
+              placeholder={[t('doctor.common.from'), t('doctor.common.to')]}
+              presets={[
+                { label: t('doctor.common.today'), value: [dayjs().startOf('day'), dayjs().endOf('day')] },
+                { label: t('doctor.appointments.next7'), value: [dayjs().startOf('day'), dayjs().add(7, 'day').endOf('day')] },
+                { label: t('doctor.appointments.last30'), value: [dayjs().subtract(30, 'day').startOf('day'), dayjs().endOf('day')] },
+              ]}
+            />
+          </div>
+          <Tabs
+            className="appts__tabs"
+            size="small"
+            activeKey={tab}
+            onChange={(key) => { setTab(key); setVisible(10); }}
+            items={tabs}
           />
-          <DatePicker.RangePicker
-            value={range}
-            onChange={(v) => setRange(v)}
-            allowEmpty={[true, true]}
-            style={{ width: screens.md ? 300 : '100%' }}
-            placeholder={[t('doctor.common.from'), t('doctor.common.to')]}
-            presets={[
-              { label: t('doctor.common.today'), value: [dayjs().startOf('day'), dayjs().endOf('day')] },
-              { label: t('doctor.appointments.next7'), value: [dayjs().startOf('day'), dayjs().add(7, 'day').endOf('day')] },
-              { label: t('doctor.appointments.last30'), value: [dayjs().subtract(30, 'day').startOf('day'), dayjs().endOf('day')] },
-            ]}
-          />
-        </Flex>
-        <Tabs activeKey={tab} onChange={(key) => { setTab(key); setVisible(10); }} items={tabs} />
-        {content}
-      </Card>
+          {content}
+        </Card>
 
-      <Modal
-        open={rejectOpen && !!rejecting}
-        onCancel={() => setRejectOpen(false)}
-        afterClose={() => setRejecting(null)}
-        title={
-          <Flex align="center" gap={10}>
-            <CloseCircleOutlined style={{ color: '#dc2626' }} />
-            {t('doctor.appointments.rejectTitle')}
-          </Flex>
-        }
-        footer={[
-          <Button key="cancel" onClick={() => setRejectOpen(false)}>{t('common.actions.cancel')}</Button>,
-          <Button key="submit" danger type="primary" loading={reject.isPending} onClick={() => rejectForm.submit()}>
-            {t('doctor.appointments.submitRejection')}
-          </Button>,
-        ]}
-        destroyOnHidden
-      >
-        {rejecting && (
-          <>
-            <Typography.Paragraph type="secondary">{t('doctor.appointments.rejectIntro')}</Typography.Paragraph>
-            <div style={{ border: '1px solid var(--app-border)', borderRadius: 12, padding: 12, marginBottom: 16 }}>
-              <PatientCell appt={rejecting} />
-              <div style={{ marginTop: 8 }}><WhenCell appt={rejecting} /></div>
-            </div>
-            <Form
-              form={rejectForm}
-              layout="vertical"
-              name="reject"
-              preserve={false}
-              onFinish={({ reason }) => reject.mutate({ id: rejecting.id, reason: reason.trim() })}
-            >
-              <Form.Item
-                name="reason"
-                label={t('doctor.appointments.rejectReason')}
-                extra={t('doctor.appointments.rejectHint')}
-                rules={[{ required: true, whitespace: true, message: t('doctor.appointments.rejectRequired') }]}
+        <Modal
+          open={rejectOpen && !!rejecting}
+          onCancel={() => setRejectOpen(false)}
+          afterClose={() => setRejecting(null)}
+          title={
+            <Flex align="center" gap={10}>
+              <CloseCircleOutlined style={{ color: token.colorError }} />
+              {t('doctor.appointments.rejectTitle')}
+            </Flex>
+          }
+          footer={[
+            <Button key="cancel" onClick={() => setRejectOpen(false)}>{t('common.actions.cancel')}</Button>,
+            <Button key="submit" danger type="primary" loading={reject.isPending} onClick={() => rejectForm.submit()}>
+              {t('doctor.appointments.submitRejection')}
+            </Button>,
+          ]}
+          destroyOnHidden
+        >
+          {rejecting && (
+            <>
+              <Typography.Paragraph type="secondary">{t('doctor.appointments.rejectIntro')}</Typography.Paragraph>
+              <div className="appts__reject-target">
+                <PatientCell appt={rejecting} />
+                <div style={{ marginTop: 8 }}><WhenCell appt={rejecting} /></div>
+              </div>
+              <Form
+                form={rejectForm}
+                layout="vertical"
+                name="reject"
+                preserve={false}
+                onFinish={({ reason }) => reject.mutate({ id: rejecting.id, reason: reason.trim() })}
               >
-                <Input.TextArea rows={4} maxLength={500} placeholder={t('doctor.appointments.rejectPlaceholder')} />
-              </Form.Item>
-            </Form>
-          </>
-        )}
-      </Modal>
-      {outcome.modal}
-    </div>
+                <Form.Item
+                  name="reason"
+                  label={t('doctor.appointments.rejectReason')}
+                  extra={t('doctor.appointments.rejectHint')}
+                  rules={[{ required: true, whitespace: true, message: t('doctor.appointments.rejectRequired') }]}
+                >
+                  <Input.TextArea rows={4} maxLength={500} placeholder={t('doctor.appointments.rejectPlaceholder')} />
+                </Form.Item>
+              </Form>
+            </>
+          )}
+        </Modal>
+        {outcome.modal}
+      </div>
+    </ConfigProvider>
   );
 }

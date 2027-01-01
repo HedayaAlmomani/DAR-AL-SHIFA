@@ -1,0 +1,59 @@
+/* My Appointments (doctor). Colours come from the Settings theme (--app-*); an avatar's --tone is set by
+   the page from the same theme (primary, secondary or the Ant Design error colour). */
+
+/* ---------- card, filters and tabs ---------- */
+.appts__card > .ant-card-body { padding: 12px 14px 14px; }
+.appts__toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.appts__toolbar .ant-input-affix-wrapper,
+.appts__toolbar .ant-picker { width: 280px; }
+.appts__toolbar.is-compact .ant-input-affix-wrapper,
+.appts__toolbar.is-compact .ant-picker { width: 100%; }
+.appts__tabs > .ant-tabs-nav { margin: 6px 0 10px; }
+.appts__tabs .ant-tabs-tab { padding: 8px 0; font-size: 13px; }
+.appts__tabs .ant-tabs-tab + .ant-tabs-tab { margin-inline-start: 22px; }
+.appts__tab { display: inline-flex; align-items: center; gap: 6px; }
+.appts__tab .ant-badge-count { box-shadow: none; font-size: 11px; height: 18px; min-width: 18px; line-height: 18px; padding: 0 5px; }
+
+/* ---------- table ---------- */
+.appts__table .ant-table { background: transparent; }
+.appts__table .ant-table-container { border: 1px solid var(--app-border); border-radius: 12px; overflow: hidden; }
+.appts__table .ant-table-thead > tr > th {
+  font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--app-text-secondary);
+  background: color-mix(in srgb, var(--app-text) 3%, transparent); padding-block: 8px;
+}
+.appts__table .ant-table-thead > tr > th::before { display: none; }
+.appts__table .ant-table-tbody > tr > td { padding-block: 9px; vertical-align: middle; }
+.appts__table .ant-table-tbody > tr:last-child > td { border-bottom: 0; }
+.appts__table .ant-table-tbody > tr.ant-table-row:hover > td { background: color-mix(in srgb, var(--app-primary) 4%, transparent); }
+.appts__table .ant-pagination { margin: 12px 0 0; }
+
+/* ---------- cells ---------- */
+.appts__patient { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.appts__avatar.ant-avatar {
+  flex: none; font-weight: 700; font-size: 12.5px;
+  background: color-mix(in srgb, var(--tone) 14%, transparent); color: var(--tone);
+}
+.appts__name { font-size: 13px; font-weight: 600; }
+.appts__sub { display: block; font-size: 12px; color: var(--app-text-secondary); }
+.appts__when-date { font-size: 13px; font-weight: 500; }
+.appts__today.ant-tag {
+  margin-inline-start: 6px; border: 0; font-size: 11px; line-height: 18px; padding-inline: 6px; font-weight: 600;
+  background: var(--app-primary-bg); color: var(--app-primary);
+}
+.appts__detail { display: block; font-size: 12.5px; }
+.appts__detail-note { display: block; font-size: 12px; font-style: italic; color: var(--app-primary); }
+.appts__detail-alert { display: block; font-size: 12px; }
+.appts__status { display: flex; flex-wrap: wrap; gap: 4px; }
+.appts__status .ant-tag { margin: 0; font-size: 11.5px; }
+
+/* ---------- phone cards ---------- */
+.appts__cards { display: flex; flex-direction: column; gap: 8px; }
+.appts__item.ant-card { border-radius: 12px; }
+.appts__item > .ant-card-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.appts__item-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.appts__item-when {
+  padding: 6px 10px; border-radius: 8px; background: color-mix(in srgb, var(--app-text) 3%, transparent);
+}
+
+/* ---------- reject dialog ---------- */
+.appts__reject-target { border: 1px solid var(--app-border); border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; }

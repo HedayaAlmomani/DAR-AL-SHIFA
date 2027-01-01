@@ -65,7 +65,7 @@ export default function ChangePasswordCard() {
         {change.isError && (
           <Alert type="error" showIcon style={{ marginBottom: 16 }} title={getErrorMessage(change.error, t('doctor.password.failed'))} />
         )}
-        <Button type="primary" htmlType="submit" loading={change.isPending} block>
+        <Button color="primary" variant="outlined" htmlType="submit" loading={change.isPending} block>
           {t('doctor.password.submit')}
         </Button>
       </Form>

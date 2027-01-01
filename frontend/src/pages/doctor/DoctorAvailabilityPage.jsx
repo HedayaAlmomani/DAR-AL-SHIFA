@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Alert, App, Button, Card, Col, Divider, Flex, Grid, Row, Segmented, Statistic, Switch, Tag, TimePicker, Tooltip,
+  Alert, App, Button, Card, Col, ConfigProvider, Flex, Grid, Row, Segmented, Statistic, Switch, Tag, TimePicker, Tooltip,
   Typography, theme,
 } from 'antd';
 import {
@@ -17,6 +17,8 @@ import { APPOINTMENT_DURATIONS, WEEK_ORDER, timeToMinutes } from '../../componen
 import { doctorPortalApi, doctorPortalKeys } from '../../services/doctorPortal';
 import { getErrorMessage } from '../../services/api';
 import { generateTimeSlots } from '../../utils/booking';
+import { COMPACT_THEME } from '../../theme/compactTheme';
+import '../../components/doctor/availability.css';
 
 const DEFAULT_SLOT = { startTime: '09:00', endTime: '17:00' };
 let slotSeq = 0;
@@ -65,112 +67,152 @@ function validateDays(days, t) {
 const dayMinutes = (day) =>
   day.slots.reduce((sum, s) => sum + Math.max(0, (timeToMinutes(s.endTime) ?? 0) - (timeToMinutes(s.startTime) ?? 0)), 0);
 
+const DAY_MINUTES = 24 * 60;
+const AXIS_HOURS = [0, 3, 6, 9, 12, 15, 18, 21, 24];
+const percentOfDay = (minutes) => `${(minutes / DAY_MINUTES) * 100}%`;
+// Sizes and places the day-long gradient behind one range (physical offsets, hence a separate RTL value).
+const gradientSlice = (start, end) => {
+  const s = start / DAY_MINUTES;
+  const w = (end - start) / DAY_MINUTES;
+  const rest = 1 - w;
+  return {
+    '--seg-size': `${100 / w}%`,
+    '--seg-pos': rest > 0 ? `${(s / rest) * 100}%` : '0%',
+    '--seg-pos-rtl': rest > 0 ? `${((rest - s) / rest) * 100}%` : '0%',
+  };
+};
+
+// 24-hour bar with the day's open hours; hours with an error are hatched in the error colour.
+function DayTimeline({ data, errors }) {
+  return (
+    <div className="avail__bar" aria-hidden="true">
+      {data.isActive &&
+        data.slots.map((slot) => {
+          const start = timeToMinutes(slot.startTime) ?? 0;
+          const end = timeToMinutes(slot.endTime) ?? 0;
+          if (end <= start) return null;
+          return (
+            <Tooltip key={slot.id} title={<span className="text-ltr">{slot.startTime} – {slot.endTime}</span>}>
+              <span
+                className={`avail__seg${errors[slot.id] ? ' is-error' : ''}`}
+                style={{ insetInlineStart: percentOfDay(start), width: percentOfDay(end - start), ...gradientSlice(start, end) }}
+              />
+            </Tooltip>
+          );
+        })}
+    </div>
+  );
+}
+
+function TimelineAxis({ compact }) {
+  return (
+    <div className={`avail__axis-row${compact ? ' is-compact' : ''}`} aria-hidden="true">
+      <div className="avail__axis">
+        {AXIS_HOURS.map((h) => (
+          <span key={h} style={{ insetInlineStart: percentOfDay(h * 60) }}>
+            <span className="text-ltr">{`${String(h).padStart(2, '0')}:00`}</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function DayRow({ day, data, errors, onToggle, onChange, onAdd, onRemove, compact }) {
   const { t } = useTranslation();
-  const { token } = theme.useToken();
   const label = t(`common.days.${day}`);
   const minutes = dayMinutes(data);
   const hasError = data.slots.some((s) => errors[s.id]);
+  const pickerProps = {
+    format: 'HH:mm',
+    minuteStep: 5,
+    allowClear: false,
+    needConfirm: false,
+    inputReadOnly: compact,
+    size: compact ? 'middle' : 'small',
+    className: 'text-ltr',
+    style: { width: compact ? 96 : 80 },
+  };
+  const className = ['avail__row', data.isActive && 'is-on', hasError && 'has-error', compact && 'is-compact']
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <div
-      style={{
-        padding: '14px 16px',
-        borderRadius: 12,
-        border: `1px solid ${hasError ? token.colorError : 'var(--app-border)'}`,
-        background: data.isActive ? 'color-mix(in srgb, var(--app-primary) 4%, transparent)' : 'transparent',
-      }}
-    >
-      <Flex gap={compact ? 10 : 20} vertical={compact} align={compact ? 'stretch' : 'start'}>
-        <Flex align="center" justify="space-between" gap={12} style={{ width: compact ? '100%' : 170, flexShrink: 0, minHeight: 38 }}>
-          <Flex align="center" gap={12}>
-            <Switch checked={data.isActive} onChange={() => onToggle(day)} aria-label={t('doctor.availability.toggleDay', { day: label })} />
-            <Typography.Text strong={data.isActive} type={data.isActive ? undefined : 'secondary'}>{label}</Typography.Text>
-          </Flex>
-          {compact && data.isActive && (
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {t('doctor.availability.hoursShort', { hours: +(minutes / 60).toFixed(1) })}
-            </Typography.Text>
-          )}
-        </Flex>
+    <div className={className}>
+      <div className="avail__day">
+        <Switch
+          size={compact ? 'medium' : 'small'}
+          checked={data.isActive}
+          onChange={() => onToggle(day)}
+          aria-label={t('doctor.availability.toggleDay', { day: label })}
+        />
+        <span className="avail__day-name">{label}</span>
+      </div>
 
+      <DayTimeline data={data} errors={errors} />
+
+      <div className="avail__hours">
         {data.isActive ? (
-          <Flex vertical gap={10} style={{ flex: 1, minWidth: 0 }}>
-            {data.slots.map((slot, index) => {
-              const suffix = index > 0 ? ` ${t('doctor.availability.slotNumber', { number: index + 1 })}` : '';
-              return (
-                <div key={slot.id}>
-                  <Flex align="center" gap={8} wrap>
-                    <TimePicker
-                      value={pickerValue(slot.startTime)}
-                      format="HH:mm"
-                      minuteStep={5}
-                      allowClear={false}
-                      needConfirm={false}
-                      inputReadOnly={compact}
-                      status={errors[slot.id] ? 'error' : undefined}
-                      aria-label={`${t('doctor.availability.startTimeOf', { day: label })}${suffix}`}
-                      onChange={(v) => v && onChange(day, slot.id, 'startTime', v.format('HH:mm'))}
-                      style={{ width: 112 }}
-                      className="text-ltr"
-                    />
-                    <Typography.Text type="secondary">{t('doctor.availability.to')}</Typography.Text>
-                    <TimePicker
-                      value={pickerValue(slot.endTime)}
-                      format="HH:mm"
-                      minuteStep={5}
-                      allowClear={false}
-                      needConfirm={false}
-                      inputReadOnly={compact}
-                      status={errors[slot.id] ? 'error' : undefined}
-                      aria-label={`${t('doctor.availability.endTimeOf', { day: label })}${suffix}`}
-                      onChange={(v) => v && onChange(day, slot.id, 'endTime', v.format('HH:mm'))}
-                      style={{ width: 112 }}
-                      className="text-ltr"
-                    />
-                    {data.slots.length > 1 && (
-                      <Tooltip title={t('doctor.availability.removeSlot')}>
-                        <Button
-                          type="text"
-                          danger
-                          icon={<DeleteOutlined />}
-                          onClick={() => onRemove(day, slot.id)}
-                          aria-label={t('doctor.availability.removeSlotOf', { day: label, number: index + 1 })}
-                        />
-                      </Tooltip>
-                    )}
-                  </Flex>
-                  {errors[slot.id] && (
-                    <Typography.Text type="danger" style={{ fontSize: 12 }} role="alert">{errors[slot.id]}</Typography.Text>
+          t('doctor.availability.hoursShort', { hours: +(minutes / 60).toFixed(1) })
+        ) : (
+          <span className="avail__off">{t('doctor.availability.unavailable')}</span>
+        )}
+      </div>
+
+      {data.isActive ? (
+        <div className="avail__slots">
+          {data.slots.map((slot, index) => {
+            const suffix = index > 0 ? ` ${t('doctor.availability.slotNumber', { number: index + 1 })}` : '';
+            return (
+              <div key={slot.id} className="avail__slot">
+                <div className="avail__slot-line">
+                  <TimePicker
+                    {...pickerProps}
+                    value={pickerValue(slot.startTime)}
+                    status={errors[slot.id] ? 'error' : undefined}
+                    aria-label={`${t('doctor.availability.startTimeOf', { day: label })}${suffix}`}
+                    onChange={(v) => v && onChange(day, slot.id, 'startTime', v.format('HH:mm'))}
+                  />
+                  <span className="avail__slot-to">{t('doctor.availability.to')}</span>
+                  <TimePicker
+                    {...pickerProps}
+                    value={pickerValue(slot.endTime)}
+                    status={errors[slot.id] ? 'error' : undefined}
+                    aria-label={`${t('doctor.availability.endTimeOf', { day: label })}${suffix}`}
+                    onChange={(v) => v && onChange(day, slot.id, 'endTime', v.format('HH:mm'))}
+                  />
+                  {data.slots.length > 1 && (
+                    <Tooltip title={t('doctor.availability.removeSlot')}>
+                      <Button
+                        type="text"
+                        danger
+                        size="small"
+                        icon={<DeleteOutlined />}
+                        onClick={() => onRemove(day, slot.id)}
+                        aria-label={t('doctor.availability.removeSlotOf', { day: label, number: index + 1 })}
+                      />
+                    </Tooltip>
                   )}
                 </div>
-              );
-            })}
-            <div>
-              <Button
-                type="dashed"
-                size="small"
-                icon={<PlusOutlined />}
-                onClick={() => onAdd(day)}
-                aria-label={t('doctor.availability.addSlotFor', { day: label })}
-              >
-                {t('doctor.availability.addSlot')}
-              </Button>
-            </div>
-          </Flex>
-        ) : (
-          <Flex align="center" style={{ minHeight: compact ? 0 : 38, flex: 1 }} gap={8} wrap>
-            <Typography.Text type="secondary" italic>{t('doctor.availability.unavailable')}</Typography.Text>
-            {hasError && <Typography.Text type="danger" style={{ fontSize: 12 }}>{t('doctor.availability.errors.hiddenDay')}</Typography.Text>}
-          </Flex>
-        )}
-
-        {!compact && data.isActive && (
-          <Typography.Text type="secondary" style={{ fontSize: 12, whiteSpace: 'nowrap', paddingTop: 8 }}>
-            {t('doctor.availability.hoursShort', { hours: +(minutes / 60).toFixed(1) })}
-          </Typography.Text>
-        )}
-      </Flex>
+                {errors[slot.id] && (
+                  <Typography.Text type="danger" className="avail__slot-error" role="alert">{errors[slot.id]}</Typography.Text>
+                )}
+              </div>
+            );
+          })}
+          <Button
+            type="dashed"
+            size="small"
+            icon={<PlusOutlined />}
+            onClick={() => onAdd(day)}
+            aria-label={t('doctor.availability.addSlotFor', { day: label })}
+          >
+            {t('doctor.availability.addSlot')}
+          </Button>
+        </div>
+      ) : (
+        hasError && <Typography.Text type="danger" className="avail__note">{t('doctor.availability.errors.hiddenDay')}</Typography.Text>
+      )}
     </div>
   );
 }
@@ -269,7 +311,7 @@ function AvailabilityEditor({ data, profile }) {
         <Alert
           type="info"
           showIcon
-          style={{ marginBottom: 20 }}
+          style={{ marginBottom: 12 }}
           title={t('doctor.availability.notLiveTitle')}
           description={t('doctor.availability.notLiveText')}
           action={
@@ -279,14 +321,15 @@ function AvailabilityEditor({ data, profile }) {
           }
         />
       )}
-      <Row gutter={[20, 20]}>
+      <Row gutter={[12, 12]}>
         <Col xs={24} xl={16}>
           <Card
-            className="surface-card"
+            className="surface-card avail__main"
             title={t('doctor.availability.weeklyTitle')}
             extra={dirty && <Tag color="gold" variant="filled">{t('doctor.availability.unsaved')}</Tag>}
           >
-            <Flex vertical gap={10}>
+            <div className="avail__list">
+              <TimelineAxis compact={compact} />
               {WEEK_ORDER.map((day) => (
                 <DayRow
                   key={day}
@@ -300,66 +343,69 @@ function AvailabilityEditor({ data, profile }) {
                   onRemove={removeSlot}
                 />
               ))}
-            </Flex>
+            </div>
 
-            <Divider />
-            <Typography.Title level={5} style={{ marginTop: 0 }}>{t('doctor.availability.settingsTitle')}</Typography.Title>
-            <Typography.Paragraph type="secondary" style={{ marginBottom: 10 }}>{t('doctor.availability.durationLabel')}</Typography.Paragraph>
-            <Segmented
-              value={duration}
-              onChange={setDuration}
-              options={APPOINTMENT_DURATIONS.map((d) => ({ value: d, label: t('doctor.availability.minutes', { count: d }) }))}
-            />
+            <div className="avail__settings">
+              <div>
+                <Typography.Title level={5}>{t('doctor.availability.settingsTitle')}</Typography.Title>
+                <Typography.Text type="secondary">{t('doctor.availability.durationLabel')}</Typography.Text>
+              </div>
+              <Segmented
+                value={duration}
+                onChange={setDuration}
+                options={APPOINTMENT_DURATIONS.map((d) => ({ value: d, label: t('doctor.availability.minutes', { count: d }) }))}
+              />
+            </div>
 
-            <Divider />
-            {status && <Alert type={status.type} showIcon title={status.text} style={{ marginBottom: 16 }} />}
-            <Flex justify="end" gap={10} wrap>
-              <Button icon={<UndoOutlined />} onClick={handleReset} block={compact}>{t('common.actions.reset')}</Button>
-              <Button onClick={handleCancel} block={compact}>{t('common.actions.cancel')}</Button>
-              <Button type="primary" icon={<SaveOutlined />} loading={save.isPending} onClick={handleSave} block={compact}>
-                {t('doctor.availability.save')}
-              </Button>
-            </Flex>
+            <div className="avail__footer">
+              {status && <Alert type={status.type} showIcon title={status.text} style={{ marginBottom: 12 }} />}
+              <Flex justify="end" gap={8} wrap>
+                <Button icon={<UndoOutlined />} onClick={handleReset} block={compact}>{t('common.actions.reset')}</Button>
+                <Button onClick={handleCancel} block={compact}>{t('common.actions.cancel')}</Button>
+                <Button type="primary" icon={<SaveOutlined />} loading={save.isPending} onClick={handleSave} block={compact}>
+                  {t('doctor.availability.save')}
+                </Button>
+              </Flex>
+            </div>
           </Card>
         </Col>
 
         <Col xs={24} xl={8}>
-          <Card className="surface-card" title={t('doctor.availability.overviewTitle')} style={{ marginBottom: 20 }}>
-            <Row gutter={[12, 16]}>
-              <Col span={8}><Statistic title={t('doctor.availability.activeDays')} value={activeDays.length} suffix="/ 7" /></Col>
-              <Col span={8}><Statistic title={t('doctor.availability.hoursPerWeek')} value={+(weeklyMinutes / 60).toFixed(1)} /></Col>
-              <Col span={8}><Statistic title={t('doctor.availability.slotsPerWeek')} value={weeklySlots} /></Col>
-            </Row>
-            <Divider style={{ margin: '16px 0' }} />
-            <Flex vertical gap={8}>
+          <Flex vertical gap={12}>
+            <Card className="surface-card" title={t('doctor.availability.overviewTitle')}>
+              <div className="gradient-banner avail__stats">
+                <Statistic title={t('doctor.availability.activeDays')} value={activeDays.length} suffix="/ 7" />
+                <Statistic title={t('doctor.availability.hoursPerWeek')} value={+(weeklyMinutes / 60).toFixed(1)} />
+                <Statistic title={t('doctor.availability.slotsPerWeek')} value={weeklySlots} />
+              </div>
               {WEEK_ORDER.map((day) => (
-                <Flex key={day} justify="space-between" gap={8} style={{ fontSize: 13 }}>
+                <div key={day} className="avail__week-row">
                   <Typography.Text type={days[day].isActive ? undefined : 'secondary'}>{t(`common.days.${day}`)}</Typography.Text>
                   {days[day].isActive ? (
-                    <Typography.Text className="text-ltr" style={{ textAlign: 'end' }}>
+                    <Typography.Text strong className="text-ltr" style={{ textAlign: 'end' }}>
                       {days[day].slots.map((s) => `${s.startTime}–${s.endTime}`).join(', ')}
                     </Typography.Text>
                   ) : (
                     <Typography.Text type="secondary">{t('doctor.availability.off')}</Typography.Text>
                   )}
-                </Flex>
+                </div>
               ))}
-            </Flex>
-          </Card>
-          <Card className="surface-card">
-            <Flex gap={12} align="start">
-              <ClockCircleOutlined style={{ fontSize: 20, color: 'var(--app-primary)', marginTop: 2 }} />
-              <div>
-                <Typography.Text strong>{t('doctor.availability.tipTitle')}</Typography.Text>
-                <Typography.Paragraph type="secondary" style={{ margin: '4px 0 10px', fontSize: 13 }}>
-                  {t('doctor.availability.tipText')}
-                </Typography.Paragraph>
-                <Button icon={<ScheduleOutlined />} onClick={() => navigate('/doctor/schedule')}>
-                  {t('doctor.availability.openSchedule')}
-                </Button>
+            </Card>
+            <Card className="surface-card">
+              <div className="avail__tip">
+                <span className="avail__tip-icon"><ClockCircleOutlined /></span>
+                <div>
+                  <Typography.Text strong>{t('doctor.availability.tipTitle')}</Typography.Text>
+                  <Typography.Paragraph type="secondary" style={{ margin: '2px 0 8px' }}>
+                    {t('doctor.availability.tipText')}
+                  </Typography.Paragraph>
+                  <Button size="small" icon={<ScheduleOutlined />} onClick={() => navigate('/doctor/schedule')}>
+                    {t('doctor.availability.openSchedule')}
+                  </Button>
+                </div>
               </div>
-            </Flex>
-          </Card>
+            </Card>
+          </Flex>
         </Col>
       </Row>
     </>
@@ -368,6 +414,7 @@ function AvailabilityEditor({ data, profile }) {
 
 export default function DoctorAvailabilityPage() {
   const { t } = useTranslation();
+  const { token } = theme.useToken();
   const availability = useQuery({ queryKey: doctorPortalKeys.availability(), queryFn: doctorPortalApi.availability });
   // The profile is only used for the greeting and the "not live yet" hint; its failure is not fatal.
   const profile = useQuery({ queryKey: doctorPortalKeys.profile(), queryFn: doctorPortalApi.profile });
@@ -381,20 +428,18 @@ export default function DoctorAvailabilityPage() {
     />
   );
 
-  if (availability.isLoading) return <div>{header}<PageLoader /></div>;
-  if (availability.isError) {
-    return (
-      <div>
-        {header}
-        <ErrorState error={availability.error} title={t('doctor.availability.loadError')} onRetry={availability.refetch} />
-      </div>
-    );
+  let body = <AvailabilityEditor data={availability.data || {}} profile={doctor} />;
+  if (availability.isLoading) body = <PageLoader />;
+  else if (availability.isError) {
+    body = <ErrorState error={availability.error} title={t('doctor.availability.loadError')} onRetry={availability.refetch} />;
   }
 
   return (
-    <div>
-      {header}
-      <AvailabilityEditor data={availability.data || {}} profile={doctor} />
-    </div>
+    <ConfigProvider theme={COMPACT_THEME}>
+      <div className="avail" style={{ '--avail-error': token.colorError }}>
+        {header}
+        {body}
+      </div>
+    </ConfigProvider>
   );
 }

@@ -1,13 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Alert, App, Button, Card, Descriptions, Empty, Flex, Form, Grid, Input, Modal, Select, Skeleton, Space, Spin, Tag,
-  Tooltip, Typography,
+  Alert, App, Button, Card, Col, ConfigProvider, Descriptions, Empty, Flex, Form, Grid, Input, Modal, Radio, Row, Select,
+  Skeleton, Space, Spin, Tag, Tooltip, Typography, theme,
 } from 'antd';
 import {
-  CalendarOutlined, ClockCircleOutlined, EditOutlined, FileTextOutlined, LeftOutlined, PlusOutlined, RightOutlined,
-  ScheduleOutlined, StopOutlined, UnlockOutlined, WarningFilled,
+  CalendarOutlined, CheckCircleOutlined, CheckOutlined, ClockCircleOutlined, CloseCircleOutlined, DollarOutlined,
+  EditOutlined, FileTextOutlined, LeftOutlined, PlusOutlined, RightOutlined, ScheduleOutlined, StopOutlined,
+  UnlockOutlined, WarningFilled,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
@@ -26,59 +27,73 @@ import { getErrorMessage } from '../../services/api';
 import { useDayFormat } from '../../components/doctor/useDayFormat';
 import { toLocalDateStr } from '../../utils/booking';
 import { useLanguage } from '../../hooks/useLanguage';
+import { COMPACT_THEME } from '../../theme/compactTheme';
+import '../../components/doctor/mySchedule.css';
 
 const BASE_START_HOUR = 8; // the original grid showed 8 AM - 6 PM; it grows when the week needs more
 const BASE_END_HOUR = 18;
 const BLOCK_HOURS = Array.from({ length: 23 }, (_, h) => h); // 00:00 - 22:00 start options
 const BLOCK_DURATIONS = [1, 2, 3, 4];
-const BLOCK_COLOR = '#dc2626';
-const STATUS_COLOR = {
-  PENDING: '#d97706',
-  CONFIRMED: 'var(--app-primary)',
-  PAID: '#0891b2',
-  COMPLETED: '#16a34a',
-  MISSED: '#dc2626',
+const VIEWS = ['day', 'week', 'month'];
+const STATUSES = ['PENDING', 'CONFIRMED', 'PAID', 'COMPLETED', 'MISSED'];
+const UPCOMING = new Set(['PENDING', 'CONFIRMED', 'PAID']);
+const STATUS_ICON = {
+  PENDING: ClockCircleOutlined,
+  CONFIRMED: CheckCircleOutlined,
+  PAID: DollarOutlined,
+  COMPLETED: CheckOutlined,
+  MISSED: CloseCircleOutlined,
 };
 
 const mondayOf = (d) => dayjs(d).startOf('day').subtract((dayjs(d).day() + 6) % 7, 'day');
-const hourOf = (time) => Math.floor((timeToMinutes(time) ?? 0) / 60);
-const blockStartHour = (b) => Math.floor((timeToMinutes(b.startTime) ?? 0) / 60);
-const blockEndHour = (b) => Math.max(blockStartHour(b) + 1, Math.ceil((timeToMinutes(b.endTime) ?? 0) / 60));
+const minutesOf = (time) => timeToMinutes(time) ?? 0;
+const hourOf = (time) => Math.floor(minutesOf(time) / 60);
+const blockStartHour = (b) => Math.floor(minutesOf(b.startTime) / 60);
+const blockEndHour = (b) => Math.max(blockStartHour(b) + 1, Math.ceil(minutesOf(b.endTime) / 60));
+const daysFrom = (start, count) => Array.from({ length: count }, (_, i) => start.add(i, 'day'));
+const toneOf = (status) => (STATUS_ICON[status] ? status : 'CONFIRMED');
+const byTime = (a, b) => minutesOf(a.time) - minutesOf(b.time);
 
-function AppointmentChip({ appt, onOpen }) {
+function StatusIcon({ status }) {
+  const Icon = STATUS_ICON[status] || CheckCircleOutlined;
+  return <Icon aria-hidden="true" />;
+}
+
+// The "now" line and the Next patient card move on without a reload.
+function useNow() {
+  const [now, setNow] = useState(() => dayjs());
+  useEffect(() => {
+    const id = setInterval(() => setNow(dayjs()), 60_000);
+    return () => clearInterval(id);
+  }, []);
+  return now;
+}
+
+function AppointmentChip({ appt, onOpen, wide = false }) {
   const { t } = useTranslation();
-  const color = STATUS_COLOR[appt.status] || 'var(--app-primary)';
+  const status = t(`common.status.${appt.status}`, { defaultValue: appt.status });
+  const time = displayTime(appt.time);
   return (
     <button
       type="button"
       onClick={() => onOpen(appt)}
       aria-label={t('doctor.schedule.openAppointment', { name: appt.patientName })}
-      style={{
-        all: 'unset',
-        boxSizing: 'border-box',
-        display: 'block',
-        width: '100%',
-        cursor: 'pointer',
-        padding: '5px 8px',
-        borderRadius: 8,
-        borderInlineStart: `3px solid ${color}`,
-        background: `color-mix(in srgb, ${color} 12%, transparent)`,
-        marginBottom: 4,
-        textAlign: 'start',
-      }}
+      title={`${appt.patientName} · ${time} · ${status}`}
+      className={`my-schedule__event sched-soft sched-tone--${toneOf(appt.status)}${wide ? ' my-schedule__event--wide' : ''}`}
     >
-      <Typography.Text strong ellipsis style={{ display: 'block', fontSize: 12 }}>
-        {appt.noShowCount > 0 && (
-          <WarningFilled
-            style={{ color: '#dc2626', marginInlineEnd: 4 }}
-            aria-label={t('doctor.noShow.flag', { count: appt.noShowCount })}
-          />
-        )}
-        {appt.patientName}
-      </Typography.Text>
-      <Typography.Text type="secondary" style={{ fontSize: 11 }}>
-        <span className="text-ltr">{displayTime(appt.time)}</span> · {t(`common.status.${appt.status}`, { defaultValue: appt.status })}
-      </Typography.Text>
+      <span className="my-schedule__event-line">
+        <span className="my-schedule__event-name" dir="auto">
+          {appt.noShowCount > 0 && (
+            <WarningFilled className="sched-noshow" aria-label={t('doctor.noShow.flag', { count: appt.noShowCount })} />
+          )}
+          {appt.patientName}
+        </span>
+        <span className="my-schedule__event-meta">
+          {wide && <><span className="text-ltr">{time}</span> · {status} </>}
+          <StatusIcon status={appt.status} />
+        </span>
+      </span>
+      {!wide && <span className="my-schedule__event-meta text-ltr" style={{ display: 'block' }}>{time}</span>}
     </button>
   );
 }
@@ -86,43 +101,25 @@ function AppointmentChip({ appt, onOpen }) {
 function BlockChip({ block, onUnblock, unblocking, style }) {
   const { t } = useTranslation();
   return (
-    <div
-      title={t('doctor.schedule.blockedTitle', { reason: block.reason })}
-      style={{
-        boxSizing: 'border-box',
-        padding: '6px 8px',
-        borderRadius: 8,
-        borderInlineStart: `3px solid ${BLOCK_COLOR}`,
-        background: `repeating-linear-gradient(135deg, color-mix(in srgb, ${BLOCK_COLOR} 14%, transparent) 0 8px, color-mix(in srgb, ${BLOCK_COLOR} 8%, transparent) 8px 16px)`,
-        overflow: 'hidden',
-        ...style,
-      }}
-    >
-      <Typography.Text strong style={{ fontSize: 12, color: BLOCK_COLOR, display: 'block' }}>
+    <div title={t('doctor.schedule.blockedTitle', { reason: block.reason })} className="my-schedule__block sched-blocked" style={style}>
+      <span className="my-schedule__block-title">
         <StopOutlined /> {t('doctor.schedule.blocked')}
-      </Typography.Text>
-      <Typography.Text type="secondary" ellipsis style={{ fontSize: 11, display: 'block' }}>{block.reason}</Typography.Text>
-      <Typography.Text type="secondary" className="text-ltr" style={{ fontSize: 11, display: 'block' }}>
+      </span>
+      <span className="my-schedule__block-text">{block.reason}</span>
+      <span className="my-schedule__block-text text-ltr">
         {displayTime(block.startTime)} – {displayTime(block.endTime)}
-      </Typography.Text>
-      <Button
-        type="link"
-        size="small"
-        danger
-        icon={<UnlockOutlined />}
-        loading={unblocking}
-        onClick={() => onUnblock(block)}
-        style={{ paddingInline: 0, height: 'auto', fontSize: 12 }}
-      >
+      </span>
+      <Button type="link" size="small" danger icon={<UnlockOutlined />} loading={unblocking} onClick={() => onUnblock(block)}>
         {t('doctor.schedule.unblock')}
       </Button>
     </div>
   );
 }
 
-function BlockModal({ open, weekDates, defaultDay, appointmentsByDay, blocksByDay, onClose }) {
+function BlockModal({ open, dates, defaultDay, appointmentsByDay, blocksByDay, onClose }) {
   const { t } = useTranslation();
   const { message } = App.useApp();
+  const { token } = theme.useToken();
   const queryClient = useQueryClient();
   const { locale } = useDayFormat();
   const [form] = Form.useForm();
@@ -131,7 +128,7 @@ function BlockModal({ open, weekDates, defaultDay, appointmentsByDay, blocksByDa
   const start = values.time ?? BASE_START_HOUR;
   const duration = values.duration ?? 1;
   const reason = values.reason?.trim();
-  const date = weekDates[dayIndex];
+  const date = dates[dayIndex];
   const dateStr = date ? toLocalDateStr(date) : '';
 
   const block = useMutation({
@@ -152,7 +149,7 @@ function BlockModal({ open, weekDates, defaultDay, appointmentsByDay, blocksByDa
 
   const onFinish = (v) =>
     block.mutate({
-      date: toLocalDateStr(weekDates[v.day]),
+      date: toLocalDateStr(dates[v.day]),
       startTime: hourToHHmm(v.time),
       endTime: hourToHHmm(v.time + v.duration),
       reason: v.reason.trim(),
@@ -161,12 +158,12 @@ function BlockModal({ open, weekDates, defaultDay, appointmentsByDay, blocksByDa
   return (
     <Modal
       open={open}
-      title={<Space><StopOutlined style={{ color: BLOCK_COLOR }} />{t('doctor.schedule.blockTitle')}</Space>}
+      title={<Space><StopOutlined style={{ color: token.colorError }} />{t('doctor.schedule.blockTitle')}</Space>}
       onCancel={onClose}
       destroyOnHidden
       footer={[
         <Button key="cancel" onClick={onClose}>{t('common.actions.cancel')}</Button>,
-        <Button key="submit" type="primary" danger loading={block.isPending} onClick={() => form.submit()}>
+        <Button key="submit" type="primary" loading={block.isPending} onClick={() => form.submit()}>
           {t('doctor.schedule.blockSubmit')}
         </Button>,
       ]}
@@ -186,9 +183,7 @@ function BlockModal({ open, weekDates, defaultDay, appointmentsByDay, blocksByDa
         onFinish={onFinish}
       >
         <Form.Item name="day" label={t('doctor.schedule.day')}>
-          <Select
-            options={weekDates.map((d, i) => ({ value: i, label: d.locale(locale).format('dddd, D MMM') }))}
-          />
+          <Select options={dates.map((d, i) => ({ value: i, label: d.locale(locale).format('dddd, D MMM') }))} />
         </Form.Item>
         <Flex gap={12}>
           <Form.Item name="time" label={t('doctor.schedule.startTime')} style={{ flex: 1 }}>
@@ -248,27 +243,68 @@ function BlockModal({ open, weekDates, defaultDay, appointmentsByDay, blocksByDa
   );
 }
 
+// Groups a schedule response by calendar day and works out which hours the time grid needs.
+function groupSchedule(data) {
+  const appointmentsByDay = {};
+  const blocksByDay = {};
+  let minHour = BASE_START_HOUR;
+  let maxHour = BASE_END_HOUR;
+  (data?.appointments || []).forEach((a) => {
+    (appointmentsByDay[appointmentDay(a.date)] ||= []).push(a);
+    const h = hourOf(a.time);
+    minHour = Math.min(minHour, h);
+    maxHour = Math.max(maxHour, h);
+  });
+  (data?.blockedSlots || []).forEach((b) => {
+    (blocksByDay[appointmentDay(b.date)] ||= []).push(b);
+    minHour = Math.min(minHour, blockStartHour(b));
+    maxHour = Math.max(maxHour, blockEndHour(b) - 1);
+  });
+  Object.values(appointmentsByDay).forEach((list) => list.sort(byTime));
+  return {
+    appointmentsByDay,
+    blocksByDay,
+    hours: Array.from({ length: maxHour - minHour + 1 }, (_, i) => minHour + i),
+  };
+}
+
 export default function MySchedulePage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { modal, message } = App.useApp();
+  const { token } = theme.useToken();
   const queryClient = useQueryClient();
   const { isRTL } = useLanguage();
   const { locale, formatDay } = useDayFormat();
   const screens = Grid.useBreakpoint();
-  const [weekStart, setWeekStart] = useState(() => mondayOf(dayjs()));
+  const now = useNow();
+  const [view, setView] = useState('week');
+  const [anchor, setAnchor] = useState(() => dayjs().startOf('day'));
   const [selected, setSelected] = useState(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [notesTarget, setNotesTarget] = useState(null);
   const [notesOpen, setNotesOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
-  const [mobileDay, setMobileDay] = useState(() => (dayjs().day() + 6) % 7);
 
-  const weekDates = useMemo(() => Array.from({ length: 7 }, (_, i) => weekStart.add(i, 'day')), [weekStart]);
-  const startDate = toLocalDateStr(weekDates[0]);
-  const endDate = toLocalDateStr(weekDates[6]);
   const today = todayStr();
-  const todayIndex = weekDates.findIndex((d) => toLocalDateStr(d) === today);
+  const anchorKey = toLocalDateStr(anchor);
+
+  // Week and Day load the Monday-to-Sunday week around the selected day; Month loads whole weeks.
+  const { weekDates, monthDays, monthGrid } = useMemo(() => {
+    const day = dayjs(anchorKey);
+    const monthStart = day.startOf('month');
+    const gridStart = mondayOf(monthStart);
+    const gridEnd = mondayOf(day.endOf('month')).add(6, 'day');
+    return {
+      weekDates: daysFrom(mondayOf(day), 7),
+      monthDays: daysFrom(monthStart, day.daysInMonth()),
+      monthGrid: daysFrom(gridStart, gridEnd.diff(gridStart, 'day') + 1),
+    };
+  }, [anchorKey]);
+  const loadedDays = view === 'month' ? monthGrid : weekDates;
+  const startDate = toLocalDateStr(loadedDays[0]);
+  const endDate = toLocalDateStr(loadedDays.at(-1));
+  const visibleDays = view === 'day' ? [anchor] : view === 'week' ? weekDates : monthDays;
 
   const query = useQuery({
     queryKey: doctorPortalKeys.schedule(startDate, endDate),
@@ -276,34 +312,34 @@ export default function MySchedulePage() {
     placeholderData: keepPreviousData,
   });
 
-  const { appointmentsByDay, blocksByDay, hours, counts } = useMemo(() => {
-    const appts = query.data?.appointments || [];
-    const blocks = query.data?.blockedSlots || [];
-    const byDay = {};
-    const blockDays = {};
-    let minHour = BASE_START_HOUR;
-    let maxHour = BASE_END_HOUR;
-    appts.forEach((a) => {
-      const key = appointmentDay(a.date);
-      (byDay[key] ||= []).push(a);
-      const h = hourOf(a.time);
-      minHour = Math.min(minHour, h);
-      maxHour = Math.max(maxHour, h);
-    });
-    blocks.forEach((b) => {
-      const key = appointmentDay(b.date);
-      (blockDays[key] ||= []).push(b);
-      minHour = Math.min(minHour, blockStartHour(b));
-      maxHour = Math.max(maxHour, blockEndHour(b) - 1);
-    });
-    Object.values(byDay).forEach((list) => list.sort((a, b) => (timeToMinutes(a.time) ?? 0) - (timeToMinutes(b.time) ?? 0)));
-    return {
-      appointmentsByDay: byDay,
-      blocksByDay: blockDays,
-      hours: Array.from({ length: maxHour - minHour + 1 }, (_, i) => minHour + i),
-      counts: { appointments: appts.length, blocks: blocks.length },
-    };
-  }, [query.data]);
+  // Today's week, for the Next patient card. Same query as the main one while this week is shown.
+  const todayWeek = mondayOf(dayjs(today));
+  const todayWeekStart = toLocalDateStr(todayWeek);
+  const todayWeekEnd = toLocalDateStr(todayWeek.add(6, 'day'));
+  const todayQuery = useQuery({
+    queryKey: doctorPortalKeys.schedule(todayWeekStart, todayWeekEnd),
+    queryFn: () => doctorPortalApi.schedule(todayWeekStart, todayWeekEnd),
+  });
+
+  const { appointmentsByDay, blocksByDay, hours } = useMemo(() => groupSchedule(query.data), [query.data]);
+
+  // Summary strip: only the days on screen (the month's own days in Month view).
+  const visibleKeys = visibleDays.map(toLocalDateStr);
+  const visibleAppts = visibleKeys.flatMap((k) => appointmentsByDay[k] || []);
+  const startsAt = (a) => dayjs(appointmentDay(a.date)).add(minutesOf(a.time), 'minute');
+  const kpis = [
+    { key: 'appointments', value: visibleAppts.length },
+    { key: 'completed', value: visibleAppts.filter((a) => a.status === 'COMPLETED').length },
+    { key: 'upcoming', value: visibleAppts.filter((a) => UPCOMING.has(a.status) && startsAt(a).isAfter(now)).length },
+    { key: 'blocked', value: visibleKeys.reduce((n, k) => n + (blocksByDay[k]?.length || 0), 0) },
+  ];
+
+  // Today's visits still to come, for the Next patient and Later today cards.
+  const nowMinutes = now.hour() * 60 + now.minute();
+  const upcomingToday = (todayQuery.data?.appointments || [])
+    .filter((a) => appointmentDay(a.date) === today && UPCOMING.has(a.status) && minutesOf(a.time) > nowMinutes)
+    .sort(byTime);
+  const nextPatient = upcomingToday[0];
 
   const unblock = useMutation({
     mutationFn: (block) => doctorPortalApi.unblockSlot(block.id),
@@ -325,14 +361,26 @@ export default function MySchedulePage() {
       onOk: () => unblock.mutateAsync(block).catch(() => {}),
     });
 
-  const changeWeek = (direction) => {
-    setWeekStart((w) => w.add(direction * 7, 'day'));
-    setMobileDay(0);
+  // Moving by week or month lands on its first day, or on today when the new range holds it.
+  const step = (direction) =>
+    setAnchor((a) => {
+      if (view === 'day') return a.add(direction, 'day');
+      const next = view === 'week' ? mondayOf(a).add(direction * 7, 'day') : a.startOf('month').add(direction, 'month');
+      const holdsToday = view === 'week' ? next.isSame(mondayOf(dayjs()), 'day') : next.isSame(dayjs(), 'month');
+      return holdsToday ? dayjs().startOf('day') : next;
+    });
+  const goToday = () => setAnchor(dayjs().startOf('day'));
+  const openDay = (day) => {
+    setAnchor(day.startOf('day'));
+    setView('day');
   };
-  const goToday = () => {
-    setWeekStart(mondayOf(dayjs()));
-    setMobileDay((dayjs().day() + 6) % 7);
-  };
+
+  const isCurrent =
+    view === 'day'
+      ? anchorKey === today
+      : view === 'week'
+        ? weekDates.some((d) => toLocalDateStr(d) === today)
+        : anchor.isSame(dayjs(today), 'month');
 
   // Completed (paid at the clinic) / No-Show from the appointment details.
   const outcome = useVisitOutcome({ onDone: () => setDetailOpen(false) });
@@ -355,151 +403,205 @@ export default function MySchedulePage() {
     setNotesOpen(true);
   };
 
-  const rangeLabel = `${weekDates[0].locale(locale).format('D MMM')} – ${weekDates[6].locale(locale).format('D MMM YYYY')}`;
+  const rangeLabel =
+    view === 'day'
+      ? anchor.locale(locale).format('dddd, D MMM YYYY')
+      : view === 'week'
+        ? `${weekDates[0].locale(locale).format('D MMM')} – ${weekDates[6].locale(locale).format('D MMM YYYY')}`
+        : anchor.locale(locale).format('MMMM YYYY');
+  const [prevLabel, nextLabel] = {
+    day: [t('doctor.schedule.previousDay'), t('doctor.schedule.nextDay')],
+    week: [t('common.booking.previousWeek'), t('common.booking.nextWeek')],
+    month: [t('doctor.schedule.previousMonth'), t('doctor.schedule.nextMonth')],
+  }[view];
+  const todayLabel = {
+    day: t('common.booking.today'),
+    week: t('doctor.schedule.thisWeek'),
+    month: t('doctor.schedule.thisMonth'),
+  }[view];
   const PrevIcon = isRTL ? RightOutlined : LeftOutlined;
   const NextIcon = isRTL ? LeftOutlined : RightOutlined;
+  const visitsLabel = (count) => (count ? t('doctor.schedule.visits', { count }) : t('doctor.schedule.noVisits'));
+  const statusLabel = (status) => t(`common.status.${status}`, { defaultValue: status });
+  const showsAgenda = view !== 'month' && !screens.md;
 
-  const legend = [
-    { key: 'PENDING', color: STATUS_COLOR.PENDING },
-    { key: 'CONFIRMED', color: STATUS_COLOR.CONFIRMED },
-    { key: 'PAID', color: STATUS_COLOR.PAID },
-    { key: 'COMPLETED', color: STATUS_COLOR.COMPLETED },
-    { key: 'MISSED', color: STATUS_COLOR.MISSED },
-  ];
+  // Theme status colours for the stylesheet; primary and secondary come from the --app-* variables.
+  const toneVars = {
+    '--sched-warning': token.colorWarning,
+    '--sched-error': token.colorError,
+    '--sched-muted': token.colorTextSecondary,
+  };
 
-  const renderGrid = () => {
+  const renderTimeGrid = (days) => {
     const firstHour = hours[0];
+    const single = days.length === 1;
     return (
-      <div style={{ overflowX: 'auto' }}>
+      <div className="my-schedule__scroll">
         <div
           role="region"
           aria-label={t('doctor.schedule.gridLabel', { range: rangeLabel })}
+          className="my-schedule__grid"
           style={{
-            display: 'grid',
-            gridTemplateColumns: '72px repeat(7, minmax(84px, 1fr))',
-            gridAutoRows: 'minmax(72px, auto)',
-            minWidth: 680,
-            border: '1px solid var(--app-border)',
-            borderRadius: 12,
-            overflow: 'hidden',
+            gridTemplateColumns: `64px repeat(${days.length}, minmax(${single ? 0 : 92}px, 1fr))`,
+            minWidth: single ? undefined : 700,
           }}
         >
-          <div style={{ gridRow: 1, gridColumn: 1, borderBottom: '1px solid var(--app-border)', minHeight: 0 }} />
-          {weekDates.map((d, i) => {
-            const isToday = i === todayIndex;
+          <div className="my-schedule__corner" />
+          {days.map((d, i) => {
+            const key = toLocalDateStr(d);
             return (
               <div
-                key={`head-${i}`}
-                style={{
-                  gridRow: 1,
-                  gridColumn: i + 2,
-                  textAlign: 'center',
-                  padding: '10px 4px',
-                  borderBottom: '1px solid var(--app-border)',
-                  borderInlineStart: '1px solid var(--app-border)',
-                  background: isToday ? 'var(--app-primary-bg)' : 'transparent',
-                }}
+                key={`head-${key}`}
+                className={`my-schedule__day-head${key === today ? ' is-today' : ''}`}
+                style={{ gridColumn: i + 2 }}
               >
-                <Typography.Text strong style={{ display: 'block', color: isToday ? 'var(--app-primary)' : undefined }}>
-                  {d.locale(locale).format('ddd')}
-                </Typography.Text>
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>{d.locale(locale).format('D MMM')}</Typography.Text>
+                {d.locale(locale).format(single ? 'dddd' : 'ddd')}
+                <b>{d.format('D')}</b>
+                <small>{visitsLabel((appointmentsByDay[key] || []).length)}</small>
               </div>
             );
           })}
 
           {hours.map((hour, row) => (
-            <div
-              key={`hour-${hour}`}
-              style={{
-                gridRow: row + 2,
-                gridColumn: 1,
-                padding: '6px 8px',
-                borderBottom: '1px solid var(--app-border)',
-              }}
-            >
-              <Typography.Text type="secondary" className="text-ltr" style={{ fontSize: 11 }}>{hourLabel(hour)}</Typography.Text>
+            <div key={`hour-${hour}`} className="my-schedule__hour text-ltr" style={{ gridRow: row + 2 }}>
+              {hourLabel(hour)}
             </div>
           ))}
 
           {hours.map((hour, row) =>
-            weekDates.map((d, col) => {
-              const items = (appointmentsByDay[toLocalDateStr(d)] || []).filter((a) => hourOf(a.time) === hour);
+            days.map((d, col) => {
+              const key = toLocalDateStr(d);
+              const isToday = key === today;
+              const items = (appointmentsByDay[key] || []).filter((a) => hourOf(a.time) === hour);
               return (
                 <div
-                  key={`cell-${hour}-${col}`}
-                  style={{
-                    gridRow: row + 2,
-                    gridColumn: col + 2,
-                    padding: 4,
-                    borderBottom: '1px solid var(--app-border)',
-                    borderInlineStart: '1px solid var(--app-border)',
-                    background: col === todayIndex ? 'color-mix(in srgb, var(--app-primary) 3%, transparent)' : 'transparent',
-                    minWidth: 0,
-                  }}
+                  key={`cell-${hour}-${key}`}
+                  className={`my-schedule__cell${isToday ? ' is-today' : ''}`}
+                  style={{ gridRow: row + 2, gridColumn: col + 2 }}
                 >
-                  {items.map((a) => <AppointmentChip key={a.id} appt={a} onOpen={openAppointment} />)}
+                  {isToday && hour === now.hour() && (
+                    <span className="my-schedule__now" style={{ top: `${(now.minute() / 60) * 100}%` }} aria-hidden="true" />
+                  )}
+                  {items.map((a) => <AppointmentChip key={a.id} appt={a} onOpen={openAppointment} wide={single} />)}
                 </div>
               );
             })
           )}
 
-          {weekDates.flatMap((d, col) =>
-            (blocksByDay[toLocalDateStr(d)] || []).map((b) => {
-              const startRow = blockStartHour(b) - firstHour + 2;
-              const span = blockEndHour(b) - blockStartHour(b);
-              return (
-                <BlockChip
-                  key={`block-${b.id}`}
-                  block={b}
-                  onUnblock={confirmUnblock}
-                  unblocking={unblock.isPending && unblock.variables?.id === b.id}
-                  style={{ gridRow: `${startRow} / span ${span}`, gridColumn: col + 2, margin: 4, zIndex: 1 }}
-                />
-              );
-            })
+          {days.flatMap((d, col) =>
+            (blocksByDay[toLocalDateStr(d)] || []).map((b) => (
+              <BlockChip
+                key={`block-${b.id}`}
+                block={b}
+                onUnblock={confirmUnblock}
+                unblocking={unblock.isPending && unblock.variables?.id === b.id}
+                style={{
+                  gridRow: `${blockStartHour(b) - firstHour + 2} / span ${blockEndHour(b) - blockStartHour(b)}`,
+                  gridColumn: col + 2,
+                  margin: 3,
+                }}
+              />
+            ))
           )}
         </div>
       </div>
     );
   };
 
-  const renderAgenda = () => {
-    const d = weekDates[mobileDay];
-    const key = toLocalDateStr(d);
+  const renderMonth = () => {
+    const month = anchor.month();
+    return (
+      <div role="region" aria-label={t('doctor.schedule.gridLabel', { range: rangeLabel })} className="my-schedule__month">
+        {weekDates.map((d) => (
+          <div key={`weekday-${d.day()}`} className="my-schedule__weekday">{d.locale(locale).format('ddd')}</div>
+        ))}
+        {monthGrid.map((d) => {
+          const key = toLocalDateStr(d);
+          const appts = appointmentsByDay[key] || [];
+          const blocks = blocksByDay[key] || [];
+          const entries = [
+            ...appts.map((a) => ({ type: 'appt', item: a })),
+            ...blocks.map((b) => ({ type: 'block', item: b })),
+          ];
+          const className = [
+            'my-schedule__mcell',
+            d.month() !== month && 'is-outside',
+            key === today && 'is-today',
+          ].filter(Boolean).join(' ');
+          return (
+            <button
+              type="button"
+              key={key}
+              className={className}
+              onClick={() => openDay(d)}
+              aria-label={[
+                d.locale(locale).format('dddd, D MMMM'),
+                visitsLabel(appts.length),
+                blocks.length ? t('doctor.schedule.blocked') : null,
+              ].filter(Boolean).join(isRTL ? '، ' : ', ')}
+            >
+              <span className="my-schedule__mnum">{d.format('D')}</span>
+              {entries.slice(0, 2).map((e) =>
+                e.type === 'appt' ? (
+                  <span key={`a-${e.item.id}`} dir="auto" className={`my-schedule__mchip sched-soft sched-tone--${toneOf(e.item.status)}`}>
+                    <StatusIcon status={e.item.status} /> {e.item.patientName}
+                  </span>
+                ) : (
+                  <span key={`b-${e.item.id}`} className="my-schedule__mchip sched-blocked">
+                    <StopOutlined aria-hidden="true" /> {e.item.reason}
+                  </span>
+                )
+              )}
+              {entries.length > 2 && (
+                <span className="my-schedule__mmore">{t('doctor.schedule.more', { count: entries.length - 2 })}</span>
+              )}
+              {appts.length > 0 && <span className="my-schedule__mcount" aria-hidden="true">{appts.length}</span>}
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
+  // Phones: one day at a time, with the week's days to pick from in Week view.
+  const renderAgenda = (withDayPicker) => {
     const entries = [
-      ...(appointmentsByDay[key] || []).map((a) => ({ type: 'appt', at: timeToMinutes(a.time) ?? 0, item: a })),
-      ...(blocksByDay[key] || []).map((b) => ({ type: 'block', at: timeToMinutes(b.startTime) ?? 0, item: b })),
+      ...(appointmentsByDay[anchorKey] || []).map((a) => ({ type: 'appt', at: minutesOf(a.time), item: a })),
+      ...(blocksByDay[anchorKey] || []).map((b) => ({ type: 'block', at: minutesOf(b.startTime), item: b })),
     ].sort((a, b) => a.at - b.at);
     return (
-      <>
-        <div className="slot-picker__days" style={{ marginBottom: 16 }}>
-          {weekDates.map((day, i) => {
-            const dayKey = toLocalDateStr(day);
-            const busy = (appointmentsByDay[dayKey] || []).length + (blocksByDay[dayKey] || []).length;
-            return (
-              <button
-                key={dayKey}
-                type="button"
-                className={`slot-day${i === todayIndex ? ' is-today' : ''}${i === mobileDay ? ' is-selected' : ''}`}
-                onClick={() => setMobileDay(i)}
-                aria-pressed={i === mobileDay}
-              >
-                <span className="slot-day__name">{day.locale(locale).format('dd')}</span>
-                <span className="slot-day__num">{day.format('D')}</span>
-                <span style={{ fontSize: 10, minHeight: 12 }}>{busy ? '•'.repeat(Math.min(busy, 3)) : ''}</span>
-              </button>
-            );
-          })}
-        </div>
-        <Typography.Title level={5} style={{ marginTop: 0 }}>{d.locale(locale).format('dddd, D MMMM')}</Typography.Title>
+      <div className="my-schedule__agenda">
+        {withDayPicker && (
+          <div className="slot-picker__days" style={{ marginBottom: 14 }}>
+            {weekDates.map((day) => {
+              const dayKey = toLocalDateStr(day);
+              const busy = (appointmentsByDay[dayKey] || []).length + (blocksByDay[dayKey] || []).length;
+              return (
+                <button
+                  key={dayKey}
+                  type="button"
+                  className={`slot-day${dayKey === today ? ' is-today' : ''}${dayKey === anchorKey ? ' is-selected' : ''}`}
+                  onClick={() => setAnchor(day)}
+                  aria-pressed={dayKey === anchorKey}
+                >
+                  <span className="slot-day__name">{day.locale(locale).format('dd')}</span>
+                  <span className="slot-day__num">{day.format('D')}</span>
+                  <span style={{ fontSize: 10, minHeight: 12 }}>{busy ? '•'.repeat(Math.min(busy, 3)) : ''}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        <Typography.Title level={5} className="my-schedule__agenda-title">
+          {anchor.locale(locale).format('dddd, D MMMM')}
+        </Typography.Title>
         {entries.length === 0 ? (
           <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('doctor.schedule.freeDay')} />
         ) : (
-          <Flex vertical gap={8}>
+          <Flex vertical gap={6}>
             {entries.map((entry) =>
               entry.type === 'appt' ? (
-                <AppointmentChip key={`a-${entry.item.id}`} appt={entry.item} onOpen={openAppointment} />
+                <AppointmentChip key={`a-${entry.item.id}`} appt={entry.item} onOpen={openAppointment} wide />
               ) : (
                 <BlockChip
                   key={`b-${entry.item.id}`}
@@ -511,157 +613,237 @@ export default function MySchedulePage() {
             )}
           </Flex>
         )}
-      </>
+      </div>
     );
   };
 
-  return (
-    <div>
-      <PageHeader
-        icon={<ScheduleOutlined />}
-        title={t('doctor.schedule.title')}
-        subtitle={t('doctor.schedule.subtitle')}
-        extra={
-          <>
-            <Button type="primary" danger icon={<PlusOutlined />} onClick={() => setBlockOpen(true)}>
-              {t('doctor.schedule.blockSlot')}
-            </Button>
-            <Button icon={<EditOutlined />} onClick={() => navigate('/doctor/availability')}>
-              {t('doctor.schedule.editAvailability')}
-            </Button>
-          </>
-        }
-      />
+  const renderCalendar = () => {
+    if (view === 'month') return renderMonth();
+    if (showsAgenda) return renderAgenda(view === 'week');
+    return renderTimeGrid(view === 'day' ? [anchor] : weekDates);
+  };
 
-      <Card className="surface-card">
-        <Flex justify="space-between" align="center" gap={12} wrap style={{ marginBottom: 16 }}>
-          <Flex align="center" gap={8} wrap>
-            <Tooltip title={t('common.booking.previousWeek')}>
-              <Button icon={<PrevIcon />} aria-label={t('common.booking.previousWeek')} onClick={() => changeWeek(-1)} />
-            </Tooltip>
-            <Typography.Text strong style={{ minWidth: 120, textAlign: 'center' }} data-testid="week-range">{rangeLabel}</Typography.Text>
-            <Tooltip title={t('common.booking.nextWeek')}>
-              <Button icon={<NextIcon />} aria-label={t('common.booking.nextWeek')} onClick={() => changeWeek(1)} />
-            </Tooltip>
-            <Button onClick={goToday} disabled={todayIndex >= 0} icon={<CalendarOutlined />}>{t('doctor.schedule.thisWeek')}</Button>
-          </Flex>
-          <Flex gap={6} wrap align="center">
-            <Typography.Text type="secondary" style={{ fontSize: 12, marginInlineEnd: 6 }}>
-              {t('doctor.schedule.weekSummary', { appointments: counts.appointments, blocks: counts.blocks })}
-            </Typography.Text>
-            {legend.map((l) => (
-              <Tag key={l.key} variant="outlined" style={{ marginInlineEnd: 0 }}>
-                <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 2, background: l.color, marginInlineEnd: 6 }} />
-                {t(`common.status.${l.key}`)}
-              </Tag>
-            ))}
-            <Tag variant="outlined" style={{ marginInlineEnd: 0 }}>
-              <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 2, background: BLOCK_COLOR, marginInlineEnd: 6 }} />
-              {t('doctor.schedule.blocked')}
-            </Tag>
-          </Flex>
-        </Flex>
-
-        {query.isError && query.data && (
-          <Alert
-            type="error"
-            showIcon
-            style={{ marginBottom: 12 }}
-            title={t('doctor.schedule.loadError')}
-            action={<Button size="small" onClick={() => query.refetch()}>{t('common.actions.retry')}</Button>}
-          />
-        )}
-
-        {query.isLoading ? (
-          <Skeleton active paragraph={{ rows: 8 }} />
-        ) : query.isError && !query.data ? (
-          <ErrorState error={query.error} title={t('doctor.schedule.loadError')} onRetry={query.refetch} />
-        ) : (
-          <Spin spinning={query.isFetching && query.isPlaceholderData}>
-            {screens.md ? renderGrid() : renderAgenda()}
-          </Spin>
-        )}
-      </Card>
-
-      <BlockModal
-        open={blockOpen}
-        weekDates={weekDates}
-        defaultDay={todayIndex >= 0 ? todayIndex : 0}
-        appointmentsByDay={appointmentsByDay}
-        blocksByDay={blocksByDay}
-        onClose={() => setBlockOpen(false)}
-      />
-
-      <Modal
-        open={detailOpen && !!selected}
-        title={t('doctor.schedule.detailsTitle')}
-        onCancel={() => setDetailOpen(false)}
-        afterClose={() => {
-          if (!notesOpen) setSelected(null);
-        }}
-        footer={[
-          <Button key="notes" icon={<FileTextOutlined />} onClick={openNotes} disabled={!selected?.patientId}>
-            {selected?.notes ? t('doctor.schedule.editNotes') : t('doctor.schedule.addNotes')}
-          </Button>,
-          <Button key="close" type="primary" onClick={() => setDetailOpen(false)}>{t('common.actions.close')}</Button>,
-        ]}
-      >
-        {selected && (
-          <Descriptions
-            column={1}
-            size="small"
-            styles={{ label: { width: 110 } }}
-            items={[
-              {
-                key: 'patient',
-                label: t('doctor.common.patient'),
-                children: (
-                  <Flex align="center" gap={8} wrap>
-                    <Typography.Text strong style={{ color: 'var(--app-primary)' }}>{selected.patientName}</Typography.Text>
-                    <NoShowFlag count={selected.noShowCount} repeat={selected.repeatNoShow} lastAt={selected.lastNoShowAt} />
-                  </Flex>
-                ),
-              },
-              ...(selected.patientPhone
-                ? [{ key: 'phone', label: t('doctor.common.phone'), children: <span className="text-ltr">{selected.patientPhone}</span> }]
-                : []),
-              {
-                key: 'date',
-                label: t('doctor.common.date'),
-                children: (
-                  <span>
-                    {formatDay(selected.date, 'dddd, D MMMM YYYY')} | <span className="text-ltr">{displayTime(selected.time)}</span>
-                  </span>
-                ),
-              },
-              { key: 'reason', label: t('doctor.common.reason'), children: selected.reason || '—' },
-              { key: 'status', label: t('doctor.common.status'), children: <StatusTag status={selected.status} /> },
-              ...(selected.notes
-                ? [{ key: 'notes', label: t('doctor.common.notes'), children: <span style={{ whiteSpace: 'pre-wrap' }}>{selected.notes}</span> }]
-                : []),
-            ]}
-          />
-        )}
-        {selected && canRecordOutcome(selected) && (
-          <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--app-border)' }}>
-            <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
-              {t('doctor.outcome.prompt')}
-            </Typography.Text>
-            {outcome.renderActions(selected, { block: true })}
+  const renderSide = () => (
+    <div className="my-schedule__side">
+      {todayQuery.isLoading ? (
+        <Card className="surface-card"><Skeleton active paragraph={{ rows: 2 }} /></Card>
+      ) : todayQuery.isError && !todayQuery.data ? null : (
+        <>
+          <div className="gradient-banner my-schedule__next">
+            {nextPatient ? (
+              <>
+                <span className="my-schedule__next-label">
+                  {t('doctor.schedule.nextPatient')} · <span className="text-ltr">{displayTime(nextPatient.time)}</span>
+                </span>
+                <strong className="my-schedule__next-name" dir="auto">{nextPatient.patientName}</strong>
+                <span className="my-schedule__next-status">{statusLabel(nextPatient.status)}</span>
+                <Button block className="my-schedule__next-btn" onClick={() => openAppointment(nextPatient)}>
+                  {t('doctor.schedule.viewAppointment')}
+                </Button>
+              </>
+            ) : (
+              <span className="my-schedule__next-empty">{t('doctor.schedule.noMorePatients')}</span>
+            )}
           </div>
-        )}
-      </Modal>
-
-      <PatientNotesModal
-        appointment={notesTarget}
-        open={notesOpen}
-        onClose={() => setNotesOpen(false)}
-        afterClose={() => {
-          setNotesTarget(null);
-          setSelected(null);
-        }}
-      />
-      {outcome.modal}
+          <Card size="small" className="surface-card" title={t('doctor.schedule.laterToday')}>
+            {upcomingToday.length > 1 ? (
+              upcomingToday.slice(1).map((a) => (
+                <button key={a.id} type="button" className="my-schedule__later-item" onClick={() => openAppointment(a)}>
+                  <span style={{ minWidth: 0 }}>
+                    <span className="my-schedule__later-name" dir="auto">{a.patientName}</span>
+                    <span className="my-schedule__later-time"><span className="text-ltr">{displayTime(a.time)}</span></span>
+                  </span>
+                  <Tag variant="filled" className={`sched-pill sched-tone--${toneOf(a.status)}`} icon={<StatusIcon status={a.status} />}>
+                    {statusLabel(a.status)}
+                  </Tag>
+                </button>
+              ))
+            ) : (
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('doctor.schedule.nothingElse')}</Typography.Text>
+            )}
+          </Card>
+        </>
+      )}
+      <Card size="small" className="surface-card" title={t('doctor.schedule.statusLegend')}>
+        <Flex wrap gap={6}>
+          {STATUSES.map((s) => (
+            <Tag key={s} variant="filled" className={`sched-pill sched-tone--${s}`} icon={<StatusIcon status={s} />}>
+              {statusLabel(s)}
+            </Tag>
+          ))}
+          <Tag variant="filled" className="sched-pill sched-blocked" icon={<StopOutlined aria-hidden="true" />}>
+            {t('doctor.schedule.blocked')}
+          </Tag>
+        </Flex>
+      </Card>
     </div>
+  );
+
+  const blockDates = view === 'month' ? monthDays : weekDates;
+  const blockDefault = Math.max(0, blockDates.map(toLocalDateStr).indexOf(view === 'day' ? anchorKey : today));
+
+  return (
+    <ConfigProvider theme={COMPACT_THEME}>
+      <div className="my-schedule" style={toneVars}>
+        <PageHeader
+          icon={<ScheduleOutlined />}
+          title={t('doctor.schedule.title')}
+          subtitle={t('doctor.schedule.subtitle')}
+          extra={
+            <>
+              <Button icon={<EditOutlined />} onClick={() => navigate('/doctor/availability')}>
+                {t('doctor.schedule.editAvailability')}
+              </Button>
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => setBlockOpen(true)}>
+                {t('doctor.schedule.blockSlot')}
+              </Button>
+            </>
+          }
+        />
+
+        <Card className="surface-card my-schedule__kpis">
+          {kpis.map((k) => (
+            <div key={k.key} className="my-schedule__kpi">
+              <span className="my-schedule__kpi-value">{query.isLoading ? '–' : k.value}</span>
+              <span className="my-schedule__kpi-label">{t(`doctor.schedule.kpi.${k.key}`, { count: k.value })}</span>
+            </div>
+          ))}
+        </Card>
+
+        <Row gutter={[12, 12]}>
+          <Col xs={24} xl={18}>
+            <Card className="surface-card my-schedule__calendar">
+              <div className="my-schedule__toolbar">
+                <Tooltip title={prevLabel}>
+                  <Button icon={<PrevIcon />} aria-label={prevLabel} onClick={() => step(-1)} />
+                </Tooltip>
+                <span className="my-schedule__range" data-testid="week-range">{rangeLabel}</span>
+                <Tooltip title={nextLabel}>
+                  <Button icon={<NextIcon />} aria-label={nextLabel} onClick={() => step(1)} />
+                </Tooltip>
+                <Button onClick={goToday} disabled={isCurrent} icon={<CalendarOutlined />}>{todayLabel}</Button>
+                <span className="my-schedule__toolbar-spacer" />
+                <Radio.Group
+                  optionType="button"
+                  buttonStyle="solid"
+                  value={view}
+                  onChange={(e) => setView(e.target.value)}
+                  aria-label={t('doctor.schedule.viewLabel')}
+                  options={VIEWS.map((v) => ({ value: v, label: t(`doctor.schedule.views.${v}`) }))}
+                />
+              </div>
+
+              <div className="my-schedule__body">
+                {query.isError && query.data && (
+                  <Alert
+                    type="error"
+                    showIcon
+                    style={{ marginBottom: 12 }}
+                    title={t('doctor.schedule.loadError')}
+                    action={<Button size="small" onClick={() => query.refetch()}>{t('common.actions.retry')}</Button>}
+                  />
+                )}
+
+                {query.isLoading ? (
+                  <Skeleton active paragraph={{ rows: 8 }} />
+                ) : query.isError && !query.data ? (
+                  <ErrorState error={query.error} title={t('doctor.schedule.loadError')} onRetry={query.refetch} />
+                ) : (
+                  <Spin spinning={query.isFetching && query.isPlaceholderData}>
+                    {!showsAgenda && kpis[0].value === 0 && (
+                      <Typography.Text type="secondary" className="my-schedule__empty" role="status">
+                        {t('doctor.schedule.emptyRange')}
+                      </Typography.Text>
+                    )}
+                    {renderCalendar()}
+                  </Spin>
+                )}
+              </div>
+            </Card>
+          </Col>
+          <Col xs={24} xl={6}>{renderSide()}</Col>
+        </Row>
+
+        <BlockModal
+          open={blockOpen}
+          dates={blockDates}
+          defaultDay={blockDefault}
+          appointmentsByDay={appointmentsByDay}
+          blocksByDay={blocksByDay}
+          onClose={() => setBlockOpen(false)}
+        />
+
+        <Modal
+          open={detailOpen && !!selected}
+          title={t('doctor.schedule.detailsTitle')}
+          onCancel={() => setDetailOpen(false)}
+          afterClose={() => {
+            if (!notesOpen) setSelected(null);
+          }}
+          footer={[
+            <Button key="notes" icon={<FileTextOutlined />} onClick={openNotes} disabled={!selected?.patientId}>
+              {selected?.notes ? t('doctor.schedule.editNotes') : t('doctor.schedule.addNotes')}
+            </Button>,
+            <Button key="close" type="primary" onClick={() => setDetailOpen(false)}>{t('common.actions.close')}</Button>,
+          ]}
+        >
+          {selected && (
+            <Descriptions
+              column={1}
+              size="small"
+              styles={{ label: { width: 110 } }}
+              items={[
+                {
+                  key: 'patient',
+                  label: t('doctor.common.patient'),
+                  children: (
+                    <Flex align="center" gap={8} wrap>
+                      <Typography.Text strong style={{ color: 'var(--app-primary)' }}>{selected.patientName}</Typography.Text>
+                      <NoShowFlag count={selected.noShowCount} repeat={selected.repeatNoShow} lastAt={selected.lastNoShowAt} />
+                    </Flex>
+                  ),
+                },
+                ...(selected.patientPhone
+                  ? [{ key: 'phone', label: t('doctor.common.phone'), children: <span className="text-ltr">{selected.patientPhone}</span> }]
+                  : []),
+                {
+                  key: 'date',
+                  label: t('doctor.common.date'),
+                  children: (
+                    <span>
+                      {formatDay(selected.date, 'dddd, D MMMM YYYY')} | <span className="text-ltr">{displayTime(selected.time)}</span>
+                    </span>
+                  ),
+                },
+                { key: 'reason', label: t('doctor.common.reason'), children: selected.reason || '—' },
+                { key: 'status', label: t('doctor.common.status'), children: <StatusTag status={selected.status} /> },
+                ...(selected.notes
+                  ? [{ key: 'notes', label: t('doctor.common.notes'), children: <span style={{ whiteSpace: 'pre-wrap' }}>{selected.notes}</span> }]
+                  : []),
+              ]}
+            />
+          )}
+          {selected && canRecordOutcome(selected) && (
+            <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--app-border)' }}>
+              <Typography.Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>
+                {t('doctor.outcome.prompt')}
+              </Typography.Text>
+              {outcome.renderActions(selected, { block: true })}
+            </div>
+          )}
+        </Modal>
+
+        <PatientNotesModal
+          appointment={notesTarget}
+          open={notesOpen}
+          onClose={() => setNotesOpen(false)}
+          afterClose={() => {
+            setNotesTarget(null);
+            setSelected(null);
+          }}
+        />
+        {outcome.modal}
+      </div>
+    </ConfigProvider>
   );
 }

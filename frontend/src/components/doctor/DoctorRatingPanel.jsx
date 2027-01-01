@@ -10,7 +10,7 @@ import { useDayFormat } from './useDayFormat';
 const STAR_COLOR = '#f59e0b';
 
 // Read-only panel on the doctor's own dashboard: real average rating, review count and recent reviews.
-export default function DoctorRatingPanel({ doctorId }) {
+export default function DoctorRatingPanel({ doctorId, size }) {
   const { t } = useTranslation();
   const { format } = useDayFormat();
   const query = useQuery({
@@ -35,7 +35,7 @@ export default function DoctorRatingPanel({ doctorId }) {
   );
 
   return (
-    <Card className="surface-card" style={{ height: '100%' }} title={t('doctor.rating.title')}>
+    <Card size={size} className="surface-card doctor-rating" style={{ height: '100%' }} title={t('doctor.rating.title')}>
       {query.isError ? (
         <Alert
           type="warning"
@@ -92,13 +92,13 @@ export default function DoctorRatingPanel({ doctorId }) {
                   style={{ border: '1px solid var(--app-border)', borderRadius: 12, padding: '10px 12px' }}
                 >
                   <Flex justify="space-between" align="center" gap={8} wrap>
-                    <Typography.Text strong>{r.patientName}</Typography.Text>
+                    <Typography.Text strong><bdi>{r.patientName}</bdi></Typography.Text>
                     <Typography.Text type="secondary" style={{ fontSize: 12 }}>{format(r.createdAt)}</Typography.Text>
                   </Flex>
                   <Rate disabled allowHalf value={Number(r.rating) || 0} style={{ fontSize: 12, color: STAR_COLOR }} />
                   {r.comment && (
                     <Typography.Paragraph type="secondary" style={{ margin: '4px 0 0', fontSize: 13 }}>
-                      {r.comment}
+                      <bdi>{r.comment}</bdi>
                     </Typography.Paragraph>
                   )}
                 </div>

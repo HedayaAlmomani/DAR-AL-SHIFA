@@ -1,0 +1,115 @@
+/* My Availability (doctor). Colours come from the Settings theme (--app-*); --avail-error is the
+   Ant Design error token, passed in by the page. */
+
+/* ---------- day list ---------- */
+.avail__list { border: 1px solid var(--app-border); border-radius: 12px; overflow: hidden; }
+.avail__row,
+.avail__axis-row {
+  display: grid; grid-template-columns: 150px minmax(0, 1fr) 88px; column-gap: 16px; row-gap: 8px;
+  align-items: center; padding: 9px 14px;
+}
+.avail__axis-row { padding-block: 6px 4px; background: color-mix(in srgb, var(--app-text) 3%, transparent); }
+.avail__axis-row > .avail__axis { grid-column: 2; }
+.avail__row { border-top: 1px solid var(--app-border); transition: background-color 0.2s; }
+.avail__row.is-on { background: color-mix(in srgb, var(--app-primary) 4%, transparent); }
+.avail__row.has-error {
+  background: color-mix(in srgb, var(--avail-error) 6%, transparent);
+  box-shadow: inset 3px 0 0 var(--avail-error);
+}
+[dir='rtl'] .avail__row.has-error { box-shadow: inset -3px 0 0 var(--avail-error); }
+
+.avail__day { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.avail__day-name { font-weight: 600; font-size: 13px; }
+.avail__row:not(.is-on) .avail__day-name { color: var(--app-text-secondary); font-weight: 500; }
+.avail__hours { text-align: end; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.avail__off { font-size: 12px; font-style: italic; font-weight: 400; color: var(--app-text-secondary); }
+
+/* ---------- 24-hour timeline ---------- */
+.avail__bar {
+  position: relative; height: 12px; border-radius: 999px;
+  background: color-mix(in srgb, var(--app-text) 7%, transparent);
+}
+/* faint marks every 3 hours (8 equal parts, so they line up the same way in RTL) */
+.avail__bar::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: repeating-linear-gradient(
+    to right, transparent 0 calc(12.5% - 1px), color-mix(in srgb, var(--app-text) 10%, transparent) calc(12.5% - 1px) 12.5%
+  );
+}
+.avail__row:not(.is-on) .avail__bar { opacity: 0.6; }
+/* One gradient spans the whole day (morning = primary, evening = secondary); each range shows its part
+   of it, and a hairline gap keeps back-to-back ranges apart. */
+.avail__seg {
+  position: absolute; top: 0; bottom: 0; min-width: 4px; z-index: 1;
+  background-image: linear-gradient(90deg, var(--app-primary), var(--app-secondary));
+  background-size: var(--seg-size, 100%) 100%;
+  background-position: var(--seg-pos, 0%) 0;
+  clip-path: inset(0 1px round 999px);
+}
+[dir='rtl'] .avail__seg {
+  background-image: linear-gradient(270deg, var(--app-primary), var(--app-secondary));
+  background-position: var(--seg-pos-rtl, 0%) 0;
+}
+.avail__seg.is-error,
+[dir='rtl'] .avail__seg.is-error {
+  background: repeating-linear-gradient(
+    45deg, var(--avail-error) 0 4px, color-mix(in srgb, var(--avail-error) 50%, transparent) 4px 8px
+  );
+}
+
+.avail__axis { position: relative; height: 14px; font-size: 10.5px; color: var(--app-text-secondary); }
+.avail__axis > span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+[dir='rtl'] .avail__axis > span { transform: translateX(50%); }
+/* labels sit centred on their hour; on phones the end labels are pulled inside the bar */
+.avail__axis-row.is-compact .avail__axis > span:first-child { transform: none; }
+.avail__axis-row.is-compact .avail__axis > span:last-child { transform: translateX(-100%); }
+[dir='rtl'] .avail__axis-row.is-compact .avail__axis > span:last-child { transform: translateX(100%); }
+
+/* ---------- hours editor (second line of an open day) ---------- */
+.avail__slots { grid-column: 2 / 4; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; }
+.avail__slot { display: flex; flex-direction: column; gap: 2px; }
+.avail__slot-line { display: flex; align-items: center; gap: 6px; }
+.avail__slot-to { font-size: 12px; color: var(--app-text-secondary); }
+.avail__slot-error { font-size: 11.5px; }
+.avail__note { grid-column: 2 / 4; font-size: 12px; }
+
+/* phones: day name and hours on one line, then the bar, then the editor */
+.avail__row.is-compact,
+.avail__axis-row.is-compact { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 12px; }
+.avail__axis-row.is-compact > .avail__axis { grid-column: 1 / -1; }
+.avail__row.is-compact .avail__bar { grid-column: 1 / -1; grid-row: 2; }
+.avail__row.is-compact .avail__slots,
+.avail__row.is-compact .avail__note { grid-column: 1 / -1; }
+.avail__axis-row.is-compact .avail__axis > span:nth-child(even) { display: none; }
+
+/* ---------- settings and actions ---------- */
+.avail__settings {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px;
+  margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+  background: color-mix(in srgb, var(--app-text) 3%, transparent);
+}
+.avail__settings h5.ant-typography { margin: 0; font-size: 14px; }
+.avail__settings .ant-typography-secondary { font-size: 12px; }
+.avail__footer { margin-top: 14px; }
+
+/* ---------- side column ---------- */
+.avail .ant-card-head { min-height: 44px; padding-inline: 16px; font-size: 14px; }
+.avail .ant-card-body { padding: 14px 16px; }
+.avail__main > .ant-card-body { padding: 14px; }
+.avail__stats.gradient-banner {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 12px 14px; margin-bottom: 12px;
+}
+.avail__stats > * { position: relative; z-index: 1; }
+.avail .avail__stats .ant-statistic-title { color: rgba(255, 255, 255, 0.85); font-size: 11.5px; margin-bottom: 2px; }
+.avail .avail__stats .ant-statistic-content { color: #fff; font-size: 20px; font-weight: 700; line-height: 1.25; }
+.avail .avail__stats .ant-statistic-content-suffix { font-size: 13px; font-weight: 600; opacity: 0.85; }
+.avail__week-row {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; font-size: 12.5px;
+}
+.avail__week-row + .avail__week-row { border-top: 1px solid var(--app-border); }
+.avail__tip { display: flex; gap: 12px; align-items: flex-start; }
+.avail__tip-icon {
+  flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; font-size: 16px;
+  color: var(--app-primary); background: var(--app-primary-bg);
+}
+.avail__tip .ant-typography { font-size: 12.5px; }

@@ -96,8 +96,42 @@ a:hover { text-decoration: underline; }
 .dashboard-header {
   position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   border-bottom: 1px solid var(--app-border); padding-inline: 16px 20px !important;
-  backdrop-filter: saturate(180%) blur(8px);
+  /* Frosted bar: the page shows faintly through it while scrolling. */
+  background: color-mix(in srgb, var(--app-bg-container) 86%, transparent) !important;
+  backdrop-filter: saturate(180%) blur(10px);
+  line-height: normal;
 }
+.dashboard-header__greeting.ant-typography { font-size: 14px; font-weight: 600; color: var(--app-text); }
+/* Header buttons: small bordered squares (the language button keeps its label). */
+.dashboard-header .ant-btn.ant-btn-variant-text {
+  height: 34px; min-width: 34px; border-radius: 10px;
+  border: 1px solid var(--app-border); background: var(--app-bg-container); color: var(--app-text-secondary);
+}
+.dashboard-header .ant-btn.ant-btn-variant-text.ant-btn-icon-only { width: 34px; padding: 0; }
+.dashboard-header .ant-btn.ant-btn-variant-text:not(.ant-btn-icon-only) { padding-inline: 10px; font-size: 13px; font-weight: 500; color: var(--app-text); }
+.dashboard-header .ant-btn.ant-btn-variant-text:not(:disabled):hover,
+.dashboard-header .ant-btn.ant-btn-variant-text:not(:disabled):focus-visible {
+  color: var(--app-primary); background: var(--app-primary-bg);
+  border-color: color-mix(in srgb, var(--app-primary) 40%, var(--app-border));
+}
+.dashboard-header .ant-badge-count { box-shadow: 0 0 0 2px var(--app-bg-container); }
+/* User chip: bordered like the buttons, with a square avatar and a caret. */
+.dashboard-header .user-menu--chip {
+  height: 38px; padding-block: 3px; padding-inline: 3px 10px; border-radius: 12px;
+  border: 1px solid var(--app-border); background: var(--app-bg-container); transition: border-color 0.2s, background 0.2s;
+}
+.dashboard-header .user-menu--chip.user-menu--compact { padding-inline: 3px; }
+.dashboard-header .user-menu--chip:hover { background: var(--app-primary-bg); border-color: color-mix(in srgb, var(--app-primary) 40%, var(--app-border)); }
+.user-menu:focus-visible { outline: 2px solid var(--app-primary); outline-offset: 2px; }
+.user-menu__avatar.ant-avatar-square { border-radius: 9px; flex-shrink: 0; font-size: 12px; font-weight: 700; }
+.user-menu--chip .user-menu__name { font-size: 12.5px; max-width: 150px; }
+.user-menu--chip .user-menu__role { font-size: 11px; }
+.user-menu__caret { font-size: 10px; color: var(--app-text-secondary); }
+/* Its menu (opens outside the header, so not scoped to it). */
+.user-menu-dropdown .ant-dropdown-menu { min-width: 232px; padding: 6px; border-radius: 14px; }
+.user-menu-dropdown .ant-dropdown-menu-item-group-title { padding: 6px 8px; }
+.user-menu-dropdown .ant-dropdown-menu-item { padding-block: 7px; border-radius: 8px; }
+.user-menu-dropdown__who .user-menu__avatar.ant-avatar-square { border-radius: 12px; font-size: 14px; }
 .dashboard-content { padding: 24px; }
 .dashboard-content__inner { max-width: 1400px; margin: 0 auto; }
 .user-menu { cursor: pointer; padding: 4px 6px; border-radius: 10px; }
@@ -168,17 +202,7 @@ a:hover { text-decoration: underline; }
 .slot-time { padding: 10px 6px; font-size: 13px; font-weight: 500; display: flex; flex-direction: column; align-items: center; }
 .slot-time__note { font-size: 10px; opacity: 0.8; }
 
-/* ---------- Settings ---------- */
-.swatch {
-  width: 34px; height: 34px; border-radius: 10px; border: 2px solid transparent; cursor: pointer; padding: 0;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
-}
-.swatch.is-active { border-color: var(--app-text); }
-.choice-card {
-  border: 1.5px solid var(--app-border); border-radius: 14px; padding: 14px; cursor: pointer; background: var(--app-bg-container);
-  display: flex; align-items: center; gap: 12px; width: 100%; font: inherit; color: inherit; text-align: start;
-}
-.choice-card.is-active { border-color: var(--app-primary); background: var(--app-primary-bg); }
+/* ---------- Settings: see components/common/settings.css ---------- */
 
 /* ---------- Print (invoices) ---------- */
 @media print {
