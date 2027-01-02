@@ -1,5 +1,6 @@
 import prisma from "../lib/prisma.js";
-import { getNoShowStats, noShowFields } from "../lib/noShows.js";
+import { getNoShowStatsForAppointments, noShowFields } from "../lib/noShows.js";
+import { includePeople, patientFields, patientKeyOf } from "../lib/patientRef.js";
 
 // GET /api/doctor/dashboard
 export const getDashboardStats = async (req, res) => {
@@ -32,31 +33,29 @@ export const getDashboardStats = async (req, res) => {
         date:   { gte: startOfDay, lte: endOfDay },
         status: { not: "CANCELLED" },
       },
-      include: {
-        patient: {
-          select: {
-            id:        true,
-            firstName: true,
-            lastName:  true,
-          },
-        },
-      },
+      include: includePeople(),
       orderBy: { time: "asc" },
     });
 
-    const noShows = await getNoShowStats(todayAppointments.map((a) => a.patientId), req.user.clinicId);
+    const noShows = await getNoShowStatsForAppointments(todayAppointments, req.user.clinicId);
 
-    const schedule = todayAppointments.map(apt => ({
-      id:        apt.id,
-      patientId: apt.patientId,
-      name:      `${apt.patient.firstName} ${apt.patient.lastName}`,
-      date:      apt.date,
-      time:      formatTime(apt.time),
-      reason:    apt.reason,
-      notes:     apt.notes || null,
-      status:    formatStatus(apt.status),
-      ...noShowFields(noShows, apt.patientId),
-    }));
+    const schedule = todayAppointments.map(apt => {
+      const ref = patientFields(apt);
+      return {
+        id:              apt.id,
+        patientId:       ref.patientId,
+        clinicPatientId: ref.clinicPatientId,
+        patientKey:      ref.patientKey,
+        walkIn:          ref.walkIn,
+        name:            ref.patientName,
+        date:            apt.date,
+        time:            formatTime(apt.time),
+        reason:          apt.reason,
+        notes:           apt.notes || null,
+        status:          formatStatus(apt.status),
+        ...noShowFields(noShows, patientKeyOf(apt)),
+      };
+    });
 
     return res.status(200).json({
       success: true,

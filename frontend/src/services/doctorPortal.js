@@ -19,7 +19,9 @@ export const doctorPortalApi = {
   // payload { availability: [{ day, startTime, endTime, isActive }], appointmentDuration }
   updateAvailability: (payload) => apiClient.put('/doctor/availability', payload).then((r) => r.data),
 
-  // -> { success, appointments: [{ id, patientId, patientName, patientPhone, date, time, reason, notes, status, rejectionReason,
+  // A row's patient is an account (patientId) or a walk-in's clinic file (clinicPatientId); patientKey ("P12" / "C5")
+  // identifies either, and walkIn is true for appointments the clinic booked at the desk.
+  // -> { success, appointments: [{ id, patientId, clinicPatientId, patientKey, walkIn, patientName, patientPhone, date, time, reason, notes, status, rejectionReason,
   //      payment: null | { amount, method: 'CASH' | 'CARD' | 'ONLINE_CARD', paidAt }, noShowCount, lastNoShowAt, repeatNoShow }] }
   appointments: () => apiClient.get('/doctor/appointments').then((r) => r.data),
   // payload { status: 'CONFIRMED' } or { status: 'CANCELLED', rejectionReason }
@@ -33,6 +35,19 @@ export const doctorPortalApi = {
   saveNotes: (id, notes) => apiClient.patch(`/doctor/appointments/${id}/notes`, { notes }).then((r) => r.data),
   // -> { success, notes: [{ id, date: 'Dec 31, 2026', time, reason, summary }], noShowCount, lastNoShowAt, repeatNoShow }
   patientNotes: (patientId) => apiClient.get(`/doctor/patients/${patientId}/notes`).then((r) => r.data),
+  // The same for a walk-in's clinic patient file.
+  clinicPatientNotes: (clinicPatientId) =>
+    apiClient.get(`/doctor/clinic-patients/${clinicPatientId}/notes`).then((r) => r.data),
+
+  // Walk-ins (patients without an account), booked by the doctor into their own schedule.
+  // -> { success, patients: [{ id, name, firstName, lastName, phone, email, dateOfBirth, visits, lastVisitAt }] }
+  searchClinicPatients: (search) =>
+    apiClient.get('/doctor/clinic-patients', { params: { search } }).then((r) => r.data),
+  // date 'YYYY-MM-DD' -> { success, date, appointmentDuration, slots: ['09:00 AM', ...] } (today: only slots not yet over)
+  walkInSlots: (date) => apiClient.get('/doctor/walk-in/slots', { params: { date } }).then((r) => r.data),
+  // payload { date, time, reason?, clinicPatientId } or { date, time, reason?, patient: { firstName, lastName, phone, email?, dateOfBirth? } }
+  // -> 201 { success, appointment }; 409 { code: 'DUPLICATE_PATIENT', patient } when the clinic already has the file.
+  bookWalkIn: (payload) => apiClient.post('/doctor/appointments', payload).then((r) => r.data),
 
   // dates are 'YYYY-MM-DD' -> { success, appointments: [...], blockedSlots: [{ id, date, startTime: 'HH:mm', endTime, reason }] }
   schedule: (startDate, endDate) =>
@@ -55,7 +70,9 @@ export const doctorPortalKeys = {
   profile: () => ['doctor-portal', 'profile'],
   availability: () => ['doctor-portal', 'availability'],
   appointments: () => ['doctor-portal', 'appointments'],
-  patientNotes: (patientId) => ['doctor-portal', 'patient-notes', String(patientId)],
+  // Keyed by patient key ("P12" for an account, "C5" for a walk-in's clinic file).
+  patientNotes: (patientKey) => ['doctor-portal', 'patient-notes', String(patientKey)],
+  walkInSlots: (date) => ['doctor-portal', 'walk-in-slots', date],
   schedule: (startDate, endDate) => ['doctor-portal', 'schedule', startDate, endDate],
   earnings: () => ['doctor-portal', 'earnings'],
   reviews: (doctorId) => ['doctor-portal', 'reviews', String(doctorId)],

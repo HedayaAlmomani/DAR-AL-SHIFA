@@ -6,9 +6,16 @@ import {
   updateAppointmentStatus,
   addAppointmentNotes,
   getPatientNotes,
+  getClinicPatientNotes,
   completeAppointment,
   markNoShow,
 } from "../controllers/doctor.appointment.controller.js";
+import {
+  searchClinicPatients,
+  createClinicPatient,
+  getWalkInSlots,
+  createWalkInAppointment,
+} from "../controllers/walkIn.controller.js";
 import validate from "../middlewares/validate.middleware.js";
 
 const router = Router();
@@ -174,6 +181,127 @@ router.patch(
  *         description: Unauthorized
  */
 router.get("/patients/:patientId/notes", authenticate, authorizeDoctor, getPatientNotes);
+
+/**
+ * @swagger
+ * /api/doctor/clinic-patients:
+ *   get:
+ *     summary: Search the clinic's walk-in patient files by phone or name
+ *     tags: [Walk-in Patients]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: search
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: "{ patients: [{ id, name, firstName, lastName, phone, email, dateOfBirth, visits, lastVisitAt }] } (at most 20)"
+ *   post:
+ *     summary: Create a walk-in patient file (no platform account)
+ *     tags: [Walk-in Patients]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [firstName, lastName, phone]
+ *             properties:
+ *               firstName: { type: string }
+ *               lastName: { type: string }
+ *               phone: { type: string }
+ *               email: { type: string }
+ *               dateOfBirth: { type: string, example: "1990-05-01" }
+ *     responses:
+ *       201:
+ *         description: Patient file created
+ *       409:
+ *         description: "DUPLICATE_PATIENT: the clinic already has a file with this name and phone (returned as patient)"
+ */
+router.get("/clinic-patients", authenticate, authorizeDoctor, searchClinicPatients);
+router.post("/clinic-patients", authenticate, authorizeDoctor, createClinicPatient);
+
+/**
+ * @swagger
+ * /api/doctor/clinic-patients/{clinicPatientId}/notes:
+ *   get:
+ *     summary: Get all notes for a walk-in patient file
+ *     tags: [Walk-in Patients]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: clinicPatientId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: Patient notes returned
+ */
+router.get("/clinic-patients/:clinicPatientId/notes", authenticate, authorizeDoctor, getClinicPatientNotes);
+
+/**
+ * @swagger
+ * /api/doctor/walk-in/slots:
+ *   get:
+ *     summary: The doctor's free slots on a day (today's past slots left out)
+ *     tags: [Walk-in Patients]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: date
+ *         required: true
+ *         schema:
+ *           type: string
+ *           example: "2027-01-02"
+ *     responses:
+ *       200:
+ *         description: "{ date, appointmentDuration, slots: [\"09:00 AM\", ...] }"
+ */
+router.get("/walk-in/slots", authenticate, authorizeDoctor, getWalkInSlots);
+
+/**
+ * @swagger
+ * /api/doctor/appointments:
+ *   post:
+ *     summary: Book a walk-in appointment in the doctor's own schedule (starts CONFIRMED)
+ *     description: Give clinicPatientId for an existing file, or patient to create one with the booking. Same slot rules as online booking.
+ *     tags: [Walk-in Patients]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [date, time]
+ *             properties:
+ *               date: { type: string, example: "2027-01-02" }
+ *               time: { type: string, example: "10:30 AM" }
+ *               reason: { type: string }
+ *               clinicPatientId: { type: integer }
+ *               patient:
+ *                 type: object
+ *                 properties:
+ *                   firstName: { type: string }
+ *                   lastName: { type: string }
+ *                   phone: { type: string }
+ *                   email: { type: string }
+ *                   dateOfBirth: { type: string }
+ *     responses:
+ *       201:
+ *         description: Walk-in appointment booked
+ *       409:
+ *         description: Slot already booked or blocked, or DUPLICATE_PATIENT
+ */
+router.post("/appointments", authenticate, authorizeDoctor, createWalkInAppointment);
 
 /**
  * @swagger

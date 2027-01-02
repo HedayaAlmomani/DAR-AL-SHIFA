@@ -7,6 +7,7 @@ import { tenantWhere, isSuperAdmin, canAccessClinic, callerClinicId } from "../l
 import { NO_SHOW_STATUS, REPEAT_NO_SHOW_THRESHOLD, getNoShowStats, noShowFields } from "../lib/noShows.js";
 import { checkSeatAvailable } from "../lib/subscription.js";
 import { issueAdminSession } from "../lib/adminSession.js";
+import { isWalkIn, patientKeyOf, personName, personOf } from "../lib/patientRef.js";
 
 const adminActor = (req) => ({
   actorType: "ADMIN",
@@ -62,6 +63,7 @@ export const getDoctors = async (req, res) => {
         specialisation: true,
         experience:     true,
         status:         true,
+        profileStatus:  true, // the walk-in form offers only doctors patients can book
         profilePhoto:   true,
         createdAt:      true,
         clinic:         { select: { id: true, name: true, slug: true } },
@@ -327,25 +329,35 @@ export const getNoShows = async (req, res) => {
         reason:    true,
         updatedAt: true,
         clinicId:  true,
-        patient: { select: { id: true, firstName: true, lastName: true, email: true, phone: true, status: true } },
+        source:          true,
+        patientId:       true,
+        clinicPatientId: true,
+        patient:       { select: { id: true, firstName: true, lastName: true, email: true, phone: true, status: true } },
+        clinicPatient: { select: { id: true, firstName: true, lastName: true, email: true, phone: true } },
         doctor:  { select: { id: true, firstName: true, lastName: true, specialisation: true } },
       },
     });
 
+    // Grouped per patient: an account, or a clinic patient file (walk-in) that has no account.
     const byPatient = new Map();
     for (const r of records) {
-      const entry = byPatient.get(r.patient.id) || {
-        patientId:    r.patient.id,
-        name:         `${r.patient.firstName} ${r.patient.lastName}`,
-        email:        r.patient.email,
-        phone:        r.patient.phone,
-        status:       r.patient.status,
-        noShowCount:  0,
-        lastNoShowAt: r.date,
+      const key    = patientKeyOf(r);
+      const person = personOf(r);
+      const entry = byPatient.get(key) || {
+        patientId:       r.patientId ?? null,
+        clinicPatientId: r.clinicPatientId ?? null,
+        patientKey:      key,
+        walkIn:          isWalkIn(r),
+        name:            personName(person),
+        email:           person?.email ?? null,
+        phone:           person?.phone ?? null,
+        status:          r.patient?.status ?? null,
+        noShowCount:     0,
+        lastNoShowAt:    r.date,
       };
       entry.noShowCount += 1;
       if (new Date(r.date) > new Date(entry.lastNoShowAt)) entry.lastNoShowAt = r.date;
-      byPatient.set(r.patient.id, entry);
+      byPatient.set(key, entry);
     }
 
     const patients = [...byPatient.values()]
@@ -368,10 +380,13 @@ export const getNoShows = async (req, res) => {
         time:           r.time,
         reason:         r.reason,
         markedAt:       r.updatedAt,
-        patientId:      r.patient.id,
-        patientName:    `${r.patient.firstName} ${r.patient.lastName}`,
-        patientEmail:   r.patient.email,
-        patientPhone:   r.patient.phone,
+        patientId:       r.patientId ?? null,
+        clinicPatientId: r.clinicPatientId ?? null,
+        patientKey:      patientKeyOf(r),
+        walkIn:          isWalkIn(r),
+        patientName:     personName(personOf(r)),
+        patientEmail:    personOf(r)?.email ?? null,
+        patientPhone:    personOf(r)?.phone ?? null,
         doctorId:       r.doctor.id,
         doctorName:     `Dr. ${r.doctor.firstName} ${r.doctor.lastName}`,
         specialisation: r.doctor.specialisation,

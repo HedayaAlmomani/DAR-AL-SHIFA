@@ -46,6 +46,7 @@ export const ROUTES = {
   ],
   admin: [
     { path: '/admin/dashboard', page: 'AdminDashboard' },
+    { path: '/admin/appointments', page: 'AdminAppointments' },
     { path: '/admin/doctors', page: 'DoctorManagement' },
     { path: '/admin/patients', page: 'PatientManagement' },
     { path: '/admin/specialties', page: 'SpecialtyManagement' },

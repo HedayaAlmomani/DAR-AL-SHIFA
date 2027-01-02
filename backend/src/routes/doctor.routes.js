@@ -1,5 +1,6 @@
 import express      from "express";
 import { registerDoctor, loginDoctor } from "../controllers/doctor.controller.js";
+import { getDoctorSignupClinics } from "../controllers/clinic.controller.js";
 import { body }     from "express-validator";
 import { authLimiter } from "../middlewares/rateLimit.middleware.js";
 
@@ -80,6 +81,38 @@ const loginValidation = [
  *         description: Email already registered
  */
 router.post("/register", registerValidation, registerDoctor);
+
+/**
+ * @swagger
+ * /api/auth/doctor/clinics:
+ *   get:
+ *     summary: The clinics a doctor can choose when registering
+ *     description: >
+ *       Clinics approved by the platform with a running trial or subscription,
+ *       with or without approved doctors (unlike GET /api/clinics, which lists
+ *       only clinics that have one).
+ *     tags: [Doctor Auth]
+ *     responses:
+ *       200:
+ *         description: Clinics for the registration form, by name
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 success: { type: boolean }
+ *                 clinics:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id:     { type: integer }
+ *                       slug:   { type: string, example: hedaya-clinic }
+ *                       name:   { type: string }
+ *                       nameAr: { type: string, nullable: true }
+ *                       city:   { type: string, example: Amman }
+ */
+router.get("/clinics", getDoctorSignupClinics);
 
 /**
  * @swagger

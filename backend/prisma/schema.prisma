@@ -31,10 +31,10 @@ model Patient {
 // clinical/financial records. Patients are global accounts (see Patient) whose
 // per-clinic records are isolated via clinicId on Appointment/Payment/Review.
 model Clinic {
-  id            Int            @id @default(autoincrement())
+  id            Int             @id @default(autoincrement())
   name          String
-  slug          String         @unique
-  status        String         @default("ACTIVE") // PENDING (new, awaiting platform approval) | ACTIVE | SUSPENDED
+  slug          String          @unique
+  status        String          @default("ACTIVE") // PENDING (new, awaiting platform approval) | ACTIVE | SUSPENDED
   // One of the Jordanian cities in src/lib/jordanCities.js (English name;
   // the app translates it).
   city          String
@@ -46,14 +46,15 @@ model Clinic {
   addressAr     String?
   phone         String?
   email         String?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @default(now()) @updatedAt
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @default(now()) @updatedAt
   doctors       Doctor[]
   admins        Admin[]
   appointments  Appointment[]
   payments      Payment[]
   reviews       Review[]
   notifications Notification[]
+  patientFiles  ClinicPatient[]
   auditLogs     AuditLog[]
   subscription  Subscription?
 
@@ -193,7 +194,11 @@ model Appointment {
   id              Int               @id @default(autoincrement())
   clinicId        Int
   clinic          Clinic            @relation(fields: [clinicId], references: [id])
-  patientId       Int
+  // Exactly one of patientId (a platform account, booked online) and
+  // clinicPatientId (a clinic's own patient file, e.g. a walk-in) is set; a
+  // CHECK constraint in the migration enforces it.
+  patientId       Int?
+  clinicPatientId Int?
   doctorId        Int
   date            DateTime
   time            String
@@ -202,13 +207,44 @@ model Appointment {
   status          AppointmentStatus @default(PENDING)
   rejectionReason String?
   reminderSent    Boolean           @default(false)
+  // ONLINE (the patient booked it) | WALK_IN (clinic staff booked it at the desk).
+  source          String            @default("ONLINE")
+  // Staff who created it: DOCTOR | ADMIN and their id; null when the patient booked online.
+  createdByType   String?
+  createdById     Int?
   createdAt       DateTime          @default(now())
   updatedAt       DateTime          @default(now()) @updatedAt
-  patient         Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  patient         Patient?          @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  clinicPatient   ClinicPatient?    @relation(fields: [clinicPatientId], references: [id], onDelete: Restrict)
   doctor          Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
   payment         Payment?
 
   @@index([clinicId])
+  @@index([clinicPatientId])
+}
+
+// A clinic's own patient file, for people who visit without an account on the
+// platform (walk-ins). Only its clinic can see it. Phone numbers are not unique:
+// family members often share one.
+model ClinicPatient {
+  id            Int           @id @default(autoincrement())
+  clinicId      Int
+  clinic        Clinic        @relation(fields: [clinicId], references: [id])
+  firstName     String
+  lastName      String
+  phone         String
+  email         String?
+  dateOfBirth   DateTime?
+  // Staff who created the file: DOCTOR | ADMIN and their id.
+  createdByType String
+  createdById   Int
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @default(now()) @updatedAt
+  appointments  Appointment[]
+  payments      Payment[]
+
+  @@index([clinicId, phone])
+  @@index([clinicId, lastName])
 }
 
 model Admin {
@@ -243,22 +279,25 @@ model BlockedSlot {
 }
 
 model Payment {
-  id            Int         @id @default(autoincrement())
-  clinicId      Int
-  clinic        Clinic      @relation(fields: [clinicId], references: [id])
-  appointmentId Int         @unique
-  patientId     Int
-  amount        Float
-  serviceFee    Float       @default(0)
-  total         Float       @default(0)
-  cardName      String
-  cardLast4     String
-  status        String      @default("SUCCESS")
-  refundedAt    DateTime?
-  paidAt        DateTime    @default(now())
-  createdAt     DateTime    @default(now())
-  appointment   Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
-  patient       Patient     @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  id              Int            @id @default(autoincrement())
+  clinicId        Int
+  clinic          Clinic         @relation(fields: [clinicId], references: [id])
+  appointmentId   Int            @unique
+  // The appointment's patient: an account (patientId) or a clinic file (clinicPatientId).
+  patientId       Int?
+  clinicPatientId Int?
+  amount          Float
+  serviceFee      Float          @default(0)
+  total           Float          @default(0)
+  cardName        String
+  cardLast4       String
+  status          String         @default("SUCCESS")
+  refundedAt      DateTime?
+  paidAt          DateTime       @default(now())
+  createdAt       DateTime       @default(now())
+  appointment     Appointment    @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  patient         Patient?       @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  clinicPatient   ClinicPatient? @relation(fields: [clinicPatientId], references: [id], onDelete: Restrict)
 
   @@index([clinicId])
 }

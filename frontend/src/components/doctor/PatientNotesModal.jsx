@@ -17,12 +17,15 @@ function NotesBody({ appointment, onClose }) {
   const queryClient = useQueryClient();
   const [note, setNote] = useState(appointment.notes || '');
   const [openedAt] = useState(() => dayjs());
-  const patientId = appointment.patientId;
+  // The patient is an account (patientId) or a walk-in's clinic file (clinicPatientId).
+  const { patientId, clinicPatientId } = appointment;
+  const patientKey = appointment.patientKey || (patientId ? `P${patientId}` : clinicPatientId ? `C${clinicPatientId}` : null);
 
   const history = useQuery({
-    queryKey: doctorPortalKeys.patientNotes(patientId),
-    queryFn: () => doctorPortalApi.patientNotes(patientId),
-    enabled: !!patientId,
+    queryKey: doctorPortalKeys.patientNotes(patientKey),
+    queryFn: () =>
+      patientId ? doctorPortalApi.patientNotes(patientId) : doctorPortalApi.clinicPatientNotes(clinicPatientId),
+    enabled: !!patientKey,
   });
 
   const save = useMutation({
@@ -124,7 +127,7 @@ function NotesBody({ appointment, onClose }) {
   );
 }
 
-// appointment: { id, patientId, name, time, reason, notes }. Keep it set while the modal animates closed
+// appointment: { id, patientId, clinicPatientId, patientKey, name, time, reason, notes }. Keep it set while the modal animates closed
 // and clear it in afterClose.
 export default function PatientNotesModal({ appointment, open, onClose, afterClose }) {
   return (

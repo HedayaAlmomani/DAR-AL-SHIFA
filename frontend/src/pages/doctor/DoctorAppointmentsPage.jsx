@@ -25,6 +25,8 @@ import { useDayFormat } from '../../components/doctor/useDayFormat';
 import { toLocalDateStr } from '../../utils/booking';
 import { formatCurrency } from '../../utils/format';
 import { COMPACT_THEME } from '../../theme/compactTheme';
+import DoctorWalkInButton from '../../components/walkIn/DoctorWalkInButton';
+import WalkInTag from '../../components/walkIn/WalkInTag';
 import '../../components/doctor/appointments.css';
 
 const TAB_STATUSES = {
@@ -59,6 +61,7 @@ function PatientCell({ appt }) {
       <div style={{ minWidth: 0 }}>
         <Flex align="center" gap={6} wrap>
           <Typography.Text className="appts__name">{appt.patientName}</Typography.Text>
+          {appt.walkIn && <WalkInTag />}
           <NoShowFlag count={appt.noShowCount} repeat={appt.repeatNoShow} lastAt={appt.lastNoShowAt} />
         </Flex>
         {appt.patientPhone && (
@@ -216,13 +219,15 @@ export default function DoctorAppointmentsPage() {
         status,
         ...(res?.payment ? { payment: { ...res.payment, paidAt: new Date().toISOString() } } : {}),
       });
-      if (status === 'MISSED' && res && appt.patientId) {
+      // The same patient: an account (patientId) or a walk-in's clinic file, both named by patientKey.
+      const samePatient = (a) => (appt.patientKey ? a.patientKey === appt.patientKey : a.patientId === appt.patientId);
+      if (status === 'MISSED' && res && (appt.patientKey || appt.patientId)) {
         queryClient.setQueryData(doctorPortalKeys.appointments(), (old) =>
           old
             ? {
                 ...old,
                 appointments: old.appointments.map((a) =>
-                  a.patientId === appt.patientId
+                  samePatient(a)
                     ? { ...a, noShowCount: res.noShowCount, repeatNoShow: res.repeatNoShow, lastNoShowAt: a.lastNoShowAt || appt.date }
                     : a
                 ),
@@ -368,6 +373,7 @@ export default function DoctorAppointmentsPage() {
           icon={<CalendarOutlined />}
           title={t('doctor.appointments.title')}
           subtitle={t('doctor.appointments.subtitle')}
+          extra={<DoctorWalkInButton />}
         />
 
         <Card className="surface-card appts__card">

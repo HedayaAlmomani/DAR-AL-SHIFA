@@ -39,7 +39,31 @@ export const getNoShowStats = async (patientIds, clinicId = null) => {
   return new Map(rows.map((r) => [r.patientId, { count: r._count._all, lastAt: r._max.date }]));
 };
 
+// The same, for the patients of a list of appointments: accounts and clinic
+// patient files alike. The map is keyed by patientKeyOf ("P12" / "C5").
+export const getNoShowStatsForAppointments = async (appointments, clinicId = null) => {
+  const unique = (ids) => [...new Set(ids.filter((id) => Number.isInteger(id)))];
+  const patientIds = unique((appointments || []).map((a) => a.patientId));
+  const fileIds    = unique((appointments || []).map((a) => a.clinicPatientId));
+
+  const count = (field, ids) => ids.length
+    ? prisma.appointment.groupBy({
+        by: [field],
+        where: { [field]: { in: ids }, status: NO_SHOW_STATUS, ...(clinicId ? { clinicId } : {}) },
+        _count: { _all: true },
+        _max: { date: true },
+      })
+    : [];
+
+  const [byAccount, byFile] = await Promise.all([count("patientId", patientIds), count("clinicPatientId", fileIds)]);
+  return new Map([
+    ...byAccount.map((r) => [`P${r.patientId}`, { count: r._count._all, lastAt: r._max.date }]),
+    ...byFile.map((r) => [`C${r.clinicPatientId}`, { count: r._count._all, lastAt: r._max.date }]),
+  ]);
+};
+
 // The public shape added to patient rows: noShowCount, lastNoShowAt, repeatNoShow.
+// `patientId` is whatever the stats map is keyed by (an account id, or a patient key).
 export const noShowFields = (stats, patientId) => {
   const s = stats.get(patientId);
   const count = s?.count ?? 0;

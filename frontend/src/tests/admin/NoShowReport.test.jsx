@@ -165,6 +165,29 @@ describe('No-show report (Patient management, no-show tab)', () => {
     expect(await screen.findByPlaceholderText(/search patient/i)).toHaveValue('robert@email.com');
   });
 
+  it('lists walk-in patients (no account) without a link to the patients list', async () => {
+    const walkIn = { patientId: null, clinicPatientId: 9, patientKey: 'C9', walkIn: true };
+    adminApi.noShows.mockResolvedValue({
+      ...noShowReport,
+      summary: { totalNoShows: 2, patients: 1, repeatNoShows: 1 },
+      patients: [{ ...walkIn, name: 'Huda Saleh', email: null, phone: '+962795551234', status: null, noShowCount: 2, lastNoShowAt: '2026-11-20T00:00:00.000Z', repeatNoShow: true }],
+      records: [
+        { ...walkIn, appointmentId: 71, date: '2026-11-20T00:00:00.000Z', time: '09:00 AM', reason: 'Fever', markedAt: '2026-11-20T10:00:00.000Z', patientName: 'Huda Saleh', patientEmail: null, patientPhone: '+962795551234', doctorId: 2, doctorName: 'Dr. John Smith', specialisation: 'Cardiology' },
+        { ...walkIn, appointmentId: 72, date: '2026-11-02T00:00:00.000Z', time: '10:00 AM', reason: 'Cough', markedAt: '2026-11-02T10:00:00.000Z', patientName: 'Huda Saleh', patientEmail: null, patientPhone: '+962795551234', doctorId: 2, doctorName: 'Dr. John Smith', specialisation: 'Cardiology' },
+      ],
+    });
+    renderReport();
+    const row = rowWith(await screen.findByText('Fever').then((el) => el.textContent));
+    expect(within(row).getByText('Huda Saleh').closest('button')).toBeNull();
+    expect(within(row).getByTestId('walk-in-tag')).toBeInTheDocument();
+    // Both records belong to the same clinic file, so both carry the repeat flag.
+    expect(within(row).getByText('Repeat no-show')).toBeInTheDocument();
+    expect(within(rowWith('Cough')).getByText('Repeat no-show')).toBeInTheDocument();
+    const list = screen.getByRole('list', { name: /repeat/i });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+    expect(within(list).queryByRole('button')).toBeNull();
+  });
+
   it('uses stacked cards on phones', async () => {
     setViewportWidth(375);
     renderReport();

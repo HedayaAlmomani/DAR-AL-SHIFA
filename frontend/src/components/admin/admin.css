@@ -82,3 +82,60 @@ html[data-theme='dark'] .admin-count--danger { background: color-mix(in srgb, #e
   background: color-mix(in srgb, var(--spec) 12%, transparent);
   font-size: 15px;
 }
+
+/* Appointments (clinic front desk): filters, a small summary strip and the day's list. */
+.admin-appts__note.ant-alert,
+.admin-appts__filters.ant-card {
+  margin-bottom: 16px;
+}
+
+.admin-appts__label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--app-text-secondary);
+}
+
+.admin-appts__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.admin-appts__stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 12px;
+  border: 1px solid var(--app-border);
+  border-radius: 10px;
+  background: var(--app-bg-layout);
+}
+
+.admin-appts__stat-value {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--app-text);
+}
+
+.admin-appts__stat--walkIns .admin-appts__stat-value {
+  color: var(--app-secondary);
+}
+
+.admin-appts__stat--total .admin-appts__stat-value {
+  color: var(--app-primary);
+}
+
+.admin-appts__stat-label {
+  font-size: 12px;
+  color: var(--app-text-secondary);
+}
+
+@media (max-width: 575px) {
+  .admin-appts__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

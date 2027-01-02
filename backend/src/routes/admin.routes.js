@@ -22,6 +22,13 @@ import {
   updateSpecialty,
   deleteSpecialty,
 } from "../controllers/specialty.controller.js";
+import {
+  searchClinicPatients,
+  createClinicPatient,
+  getWalkInSlots,
+  createWalkInAppointment,
+  getClinicAppointments,
+} from "../controllers/walkIn.controller.js";
 import { authenticate, authorizeAdmin, authorizeSuperAdmin } from "../middlewares/auth.middleware.js";
 import validate from "../middlewares/validate.middleware.js";
 import { authLimiter } from "../middlewares/rateLimit.middleware.js";
@@ -287,6 +294,69 @@ router.get("/patients", authenticate, authorizeAdmin, getPatients);
  *         description: Unauthorized
  */
 router.get("/no-shows", authenticate, authorizeAdmin, getNoShows);
+
+/**
+ * @swagger
+ * /api/admin/appointments:
+ *   get:
+ *     summary: The clinic's appointments (online and walk-in) for a date range
+ *     description: Defaults to today. At most 62 days. Tenant admins see their clinic only; super-admins may pass clinicId.
+ *     tags: [Walk-in Patients]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - { in: query, name: from, schema: { type: string, example: "2027-01-02" } }
+ *       - { in: query, name: to, schema: { type: string, example: "2027-01-08" } }
+ *       - { in: query, name: doctorId, schema: { type: integer } }
+ *       - { in: query, name: status, schema: { type: string } }
+ *     responses:
+ *       200:
+ *         description: "{ from, to, appointments: [{ id, date, time, status, source, walkIn, patientName, patientPhone, doctorId, doctorName, ... }] }"
+ *   post:
+ *     summary: Book a walk-in appointment with one of the clinic's doctors (clinic admins only; starts CONFIRMED)
+ *     description: Same body as POST /api/doctor/appointments, plus doctorId. The doctor is notified.
+ *     tags: [Walk-in Patients]
+ *     security:
+ *       - bearerAuth: []
+ *     responses:
+ *       201:
+ *         description: Walk-in appointment booked
+ *       403:
+ *         description: Platform admins cannot book for a clinic
+ */
+router.get("/appointments", authenticate, authorizeAdmin, getClinicAppointments);
+router.post("/appointments", authenticate, authorizeAdmin, createWalkInAppointment);
+
+/**
+ * @swagger
+ * /api/admin/clinic-patients:
+ *   get:
+ *     summary: Search the clinic's walk-in patient files (clinic admins only)
+ *     tags: [Walk-in Patients]
+ *     security:
+ *       - bearerAuth: []
+ *   post:
+ *     summary: Create a walk-in patient file (clinic admins only)
+ *     tags: [Walk-in Patients]
+ *     security:
+ *       - bearerAuth: []
+ */
+router.get("/clinic-patients", authenticate, authorizeAdmin, searchClinicPatients);
+router.post("/clinic-patients", authenticate, authorizeAdmin, createClinicPatient);
+
+/**
+ * @swagger
+ * /api/admin/walk-in/slots:
+ *   get:
+ *     summary: A clinic doctor's free slots on a day (clinic admins only)
+ *     tags: [Walk-in Patients]
+ *     security:
+ *       - bearerAuth: []
+ *     parameters:
+ *       - { in: query, name: doctorId, required: true, schema: { type: integer } }
+ *       - { in: query, name: date, required: true, schema: { type: string } }
+ */
+router.get("/walk-in/slots", authenticate, authorizeAdmin, getWalkInSlots);
 
 /**
  * @swagger

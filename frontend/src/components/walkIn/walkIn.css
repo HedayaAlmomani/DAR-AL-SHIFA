@@ -1,0 +1,77 @@
+/* Walk-in appointments: the tag on lists and the booking form. Colours come from the theme. */
+
+.walkin-tag.ant-tag {
+  margin-inline-end: 0;
+  font-weight: 600;
+  color: var(--app-secondary);
+  border-color: color-mix(in srgb, var(--app-secondary) 40%, transparent);
+  background: color-mix(in srgb, var(--app-secondary) 10%, transparent);
+}
+
+.walkin__icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: #fff;
+  background: var(--app-gradient);
+  font-size: 16px;
+}
+
+.walkin .ant-form-item {
+  margin-bottom: 12px;
+}
+
+.walkin__alert {
+  margin-bottom: 12px;
+}
+
+/* Free times as a wrapping grid of small buttons. */
+.walkin__slots.ant-radio-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(86px, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+
+.walkin__slots .ant-radio-button-wrapper {
+  text-align: center;
+  border-radius: 8px;
+  border-inline-start-width: 1px;
+}
+
+.walkin__slots .ant-radio-button-wrapper::before {
+  display: none;
+}
+
+.walkin__no-slots.ant-empty {
+  margin: 4px 0;
+}
+
+.walkin__note {
+  display: block;
+  font-size: 12px;
+}
+
+/* The booking form scrolls inside the modal when it is taller than the screen;
+   the title and the buttons stay in view. */
+.walkin-modal__container {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+}
+
+/* Specific enough to win over antd's own body padding. */
+.ant-modal .walkin-modal__body.ant-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Room for the rows' gutters and focus outlines at the scrolling edges. */
+  margin-inline: -8px;
+  padding-inline: 8px;
+}

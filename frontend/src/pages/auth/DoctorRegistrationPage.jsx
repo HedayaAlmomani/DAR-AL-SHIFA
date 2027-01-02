@@ -95,7 +95,8 @@ export default function DoctorRegistrationPage() {
     retry: false,
   });
   const joinClinic = joinQuery.data?.clinic ?? null;
-  const clinicsQuery = useQuery({ queryKey: clinicKeys.list(), queryFn: clinicsApi.list, enabled: !joinSlug });
+  // New clinics are listed too, before they have an approved doctor.
+  const clinicsQuery = useQuery({ queryKey: clinicKeys.doctorSignup(), queryFn: clinicsApi.forDoctorSignup, enabled: !joinSlug });
   const clinicOptions = useMemo(
     () =>
       (clinicsQuery.data?.clinics ?? []).map((c) => ({

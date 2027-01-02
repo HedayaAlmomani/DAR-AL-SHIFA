@@ -28,6 +28,8 @@ export const ROLE_MENUS = {
   ],
   admin: [
     { path: '/admin/dashboard', icon: <DashboardOutlined />, label: 'common.nav.dashboard' },
+    // The clinic's front desk: the day's appointments and walk-in bookings.
+    { path: '/admin/appointments', icon: <FieldTimeOutlined />, label: 'common.nav.adminAppointments', audience: 'clinic' },
     { path: '/admin/doctors', icon: <MedicineBoxOutlined />, label: 'common.nav.adminDoctors' },
     { path: '/admin/patients', icon: <TeamOutlined />, label: 'common.nav.adminPatients' },
     { path: '/admin/specialties', icon: <TagsOutlined />, label: 'common.nav.adminSpecialties' },
@@ -37,7 +39,6 @@ export const ROLE_MENUS = {
     { path: '/admin/audit-logs', icon: <AuditOutlined />, label: 'common.nav.auditLogs' },
     { path: '/settings', icon: <SettingOutlined />, label: 'common.nav.settings' },
     // Shown disabled with a "Soon" badge, as in the original admin sidebar.
-    { key: 'soon-appointments', icon: <FieldTimeOutlined />, label: 'common.nav.adminAppointments', soon: true },
     { key: 'soon-reports', icon: <BarChartOutlined />, label: 'common.nav.reports', soon: true },
   ],
 };

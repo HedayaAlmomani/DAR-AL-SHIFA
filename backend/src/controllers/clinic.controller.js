@@ -49,6 +49,24 @@ export const getPublicClinics = async (req, res) => {
   }
 };
 
+// GET /api/auth/doctor/clinics (public): the clinics a doctor can choose on the
+// registration form. The same clinics as the directory (approved by the platform,
+// with a running trial or subscription) but with or without approved doctors, so
+// a new clinic can get its first doctor.
+export const getDoctorSignupClinics = async (_req, res) => {
+  try {
+    const clinics = await prisma.clinic.findMany({
+      where:   bookableClinicWhere(),
+      select:  { id: true, slug: true, name: true, nameAr: true, city: true },
+      orderBy: { name: "asc" },
+    });
+    return res.status(200).json({ success: true, clinics });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ success: false, message: "Internal server error" });
+  }
+};
+
 // GET /api/clinics/:slug (public): one bookable clinic with its listed doctors.
 export const getPublicClinic = async (req, res) => {
   const slug = String(req.params.slug ?? "").toLowerCase();

@@ -14,6 +14,7 @@ import DoctorAvatar from '../../components/common/DoctorAvatar';
 import DoctorRatingPanel from '../../components/doctor/DoctorRatingPanel';
 import PatientNotesModal from '../../components/doctor/PatientNotesModal';
 import NoShowFlag from '../../components/doctor/NoShowFlag';
+import WalkInTag from '../../components/walkIn/WalkInTag';
 import { useVisitOutcome } from '../../components/doctor/useVisitOutcome';
 import { displayTime, nameInitials, timeToMinutes, WEEK_ORDER } from '../../components/doctor/doctorUtils';
 import { useDayFormat } from '../../components/doctor/useDayFormat';
@@ -210,6 +211,7 @@ export default function DoctorDashboardPage() {
           <Avatar size={28} gap={5} className="dash__avatar">{nameInitials(value)}</Avatar>
           <Flex vertical gap={2} align="start" style={{ minWidth: 0 }}>
             <Typography.Text strong>{value}</Typography.Text>
+            {item.walkIn && <WalkInTag />}
             <NoShowFlag count={item.noShowCount} repeat={item.repeatNoShow} lastAt={item.lastNoShowAt} />
           </Flex>
         </Flex>
@@ -454,6 +456,7 @@ export default function DoctorDashboardPage() {
                         <div style={{ minWidth: 0 }}>
                           <Flex align="center" gap={6} wrap>
                             <Typography.Text strong>{item.name}</Typography.Text>
+                            {item.walkIn && <WalkInTag />}
                             <NoShowFlag count={item.noShowCount} repeat={item.repeatNoShow} lastAt={item.lastNoShowAt} />
                           </Flex>
                           <Typography.Text type="secondary" className="text-ltr" style={{ fontSize: 12 }}>

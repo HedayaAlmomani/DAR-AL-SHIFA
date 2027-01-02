@@ -193,6 +193,30 @@ describe('DoctorAppointmentsPage', () => {
     expect(await screen.findByText('No Confirmed Appointments')).toBeInTheDocument();
   });
 
+  it('marks walk-ins and updates their no-show count by patient file, not by account', async () => {
+    const walkIns = [
+      { id: 7, patientId: null, clinicPatientId: 9, patientKey: 'C9', walkIn: true, patientName: 'Huda Saleh', patientPhone: '+962795551234', date: day(0), time: '09:00 AM', reason: 'Fever', notes: null, status: 'CONFIRMED', noShowCount: 0 },
+      { id: 8, patientId: null, clinicPatientId: 9, patientKey: 'C9', walkIn: true, patientName: 'Huda Saleh', patientPhone: '+962795551234', date: day(4), time: '09:00 AM', reason: null, notes: null, status: 'CONFIRMED', noShowCount: 0 },
+      { id: 9, patientId: null, clinicPatientId: 10, patientKey: 'C10', walkIn: true, patientName: 'Sami Odeh', patientPhone: '0790000000', date: day(4), time: '10:00 AM', reason: null, notes: null, status: 'CONFIRMED', noShowCount: 0 },
+    ];
+    doctorPortalApi.noShow.mockResolvedValue({ success: true, noShowCount: 1, repeatNoShow: false });
+    renderPage(walkIns);
+    await screen.findByText('No Pending Requests');
+    // Keep the page's own update on screen: the refresh after the change never answers.
+    doctorPortalApi.appointments.mockReturnValue(new Promise(() => {}));
+    openTab(/Confirmed/);
+    expect((await screen.findAllByTestId('walk-in-tag')).length).toBe(3);
+    expect(screen.getByRole('button', { name: /New appointment/ })).toBeInTheDocument();
+
+    fireEvent.click((await screen.findAllByRole('button', { name: /No-Show/ }))[0]);
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Mark No-Show' }).length).toBeGreaterThan(0));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Mark No-Show' }).at(-1));
+    await waitFor(() => expect(doctorPortalApi.noShow).toHaveBeenCalledWith(7));
+    // Huda's other visit now shows her no-show; Sami, another walk-in with no account either, does not.
+    await waitFor(() => expect(screen.getAllByTestId('no-show-flag').length).toBe(1));
+    expect(within(screen.getByTestId('no-show-flag').closest('.appts__patient')).getByText('Huda Saleh')).toBeInTheDocument();
+  });
+
   it('shows an error when appointments fail to load', async () => {
     doctorPortalApi.appointments.mockRejectedValue(new Error('Network Error'));
     renderWithProviders(<DoctorAppointmentsPage />, { route: '/doctor/appointments', session });

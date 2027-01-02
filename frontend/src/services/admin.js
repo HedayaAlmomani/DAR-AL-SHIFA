@@ -21,6 +21,8 @@ export const adminKeys = {
   activityLogs: () => ['admin', 'activity-logs'],
   noShows: () => ['admin', 'no-shows'],
   auditLogs: (filters) => ['admin', 'audit-logs', filters],
+  appointments: (filters) => ['admin', 'appointments', filters],
+  walkInSlots: (doctorId, date) => ['admin', 'walk-in-slots', doctorId, date],
 };
 
 const data = (res) => res.data;
@@ -81,4 +83,22 @@ export const adminApi = {
     if (take) params.take = take;
     return apiClient.get('/admin/audit-logs', { params }).then(data);
   },
+
+  // The clinic's appointments, online and walk-in, for a date range (default today, at most 62 days):
+  // { success, from, to, appointments: [{ id, date, time, reason, status, source, createdByType, doctorId, doctorName,
+  //   specialisation, payment, patientId, clinicPatientId, patientKey, walkIn, patientName, patientPhone }] }
+  appointments: ({ from, to, doctorId, status } = {}) => {
+    const params = {};
+    if (from) params.from = from;
+    if (to) params.to = to;
+    if (doctorId) params.doctorId = doctorId;
+    if (status) params.status = status;
+    return apiClient.get('/admin/appointments', { params }).then(data);
+  },
+
+  // Walk-ins, booked by a clinic admin with any of the clinic's doctors (clinic admins only).
+  searchClinicPatients: (search) => apiClient.get('/admin/clinic-patients', { params: { search } }).then(data),
+  walkInSlots: (doctorId, date) => apiClient.get('/admin/walk-in/slots', { params: { doctorId, date } }).then(data),
+  // payload { doctorId, date, time, reason?, clinicPatientId | patient } -> 201 { success, appointment }
+  bookWalkIn: (payload) => apiClient.post('/admin/appointments', payload).then(data),
 };

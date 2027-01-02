@@ -4,6 +4,9 @@ import { sendReminderEmail } from "./email.js";
 
 const formatTime = (time) => time;
 
+// Names typed by clinic staff go into the email HTML, so escape them.
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
 const formatDate = (date) => {
   return new Date(date).toLocaleDateString("en-US", {
     weekday: "long",
@@ -35,7 +38,8 @@ const sendReminders = async () => {
         },
       },
       include: {
-        patient: { select: { firstName: true, lastName: true, email: true } },
+        patient:       { select: { firstName: true, lastName: true, email: true } },
+        clinicPatient: { select: { firstName: true, lastName: true, email: true } },
         doctor:  { select: { firstName: true, lastName: true, email: true, specialisation: true } },
       },
     });
@@ -45,14 +49,16 @@ const sendReminders = async () => {
     for (const appt of appointments) {
       const dateStr = formatDate(appt.date);
       const timeStr = formatTime(appt.time);
+      // The account holder, or the walk-in's clinic file (which may have no email).
+      const person  = appt.patient ?? appt.clinicPatient;
 
-      await sendReminderEmail({
-        to:      appt.patient.email,
+      if (person?.email) await sendReminderEmail({
+        to:      person.email,
         subject: "Appointment Reminder — Dar Al Shifa",
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <h2 style="color: #2563eb;">Appointment Reminder</h2>
-            <p>Dear ${appt.patient.firstName},</p>
+            <p>Dear ${esc(person.firstName)},</p>
             <p>This is a reminder that you have an upcoming appointment tomorrow.</p>
             <div style="background: #f0f4ff; border-radius: 8px; padding: 16px; margin: 16px 0;">
               <p><strong>Doctor:</strong> Dr. ${appt.doctor.firstName} ${appt.doctor.lastName}</p>
@@ -75,7 +81,7 @@ const sendReminders = async () => {
             <p>Dear Dr. ${appt.doctor.firstName},</p>
             <p>This is a reminder that you have an upcoming appointment tomorrow.</p>
             <div style="background: #f0f4ff; border-radius: 8px; padding: 16px; margin: 16px 0;">
-              <p><strong>Patient:</strong> ${appt.patient.firstName} ${appt.patient.lastName}</p>
+              <p><strong>Patient:</strong> ${esc(person?.firstName)} ${esc(person?.lastName)}</p>
               <p><strong>Date:</strong> ${dateStr}</p>
               <p><strong>Time:</strong> ${timeStr}</p>
             </div>

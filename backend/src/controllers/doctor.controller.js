@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import jwt    from "jsonwebtoken";
 import prisma from "../lib/prisma.js";
 import { paymentMethod } from "../lib/noShows.js";
+import { includePeople, isWalkIn, personName, personOf } from "../lib/patientRef.js";
 import { validationResult } from "express-validator";
 import { resolveSignupClinic } from "../lib/tenant.js";
 import { findSpecialty, unknownSpecialtyResponse } from "../lib/specialties.js";
@@ -162,19 +163,15 @@ export const getDoctorEarnings = async (req, res) => {
       },
       include: {
         payment: true,
-        patient: {
-          select: {
-            firstName: true,
-            lastName:  true,
-          },
-        },
+        ...includePeople({ firstName: true, lastName: true }),
       },
       orderBy: { date: "desc" },
     });
 
     const data = appointments.map((appt) => ({
       appointmentId: appt.id,
-      patientName:   `${appt.patient.firstName} ${appt.patient.lastName}`,
+      patientName:   personName(personOf(appt)),
+      walkIn:        isWalkIn(appt),
       date:          appt.payment?.paidAt
         ? new Date(appt.payment.paidAt).toLocaleDateString("en-US", {
             month: "short", day: "numeric", year: "numeric",

@@ -1,6 +1,7 @@
 import prisma from "../lib/prisma.js";
 import { slotToMinutes } from "../lib/slots.js";
-import { getNoShowStats, noShowFields } from "../lib/noShows.js";
+import { getNoShowStatsForAppointments, noShowFields } from "../lib/noShows.js";
+import { includePeople, patientFields, patientKeyOf } from "../lib/patientRef.js";
 
 // GET /api/doctor/schedule?startDate=2026-04-14&endDate=2026-04-20
 export const getWeeklySchedule = async (req, res) => {
@@ -25,16 +26,7 @@ export const getWeeklySchedule = async (req, res) => {
           date:   { gte: start, lte: end },
           status: { notIn: ["CANCELLED"] },
         },
-        include: {
-          patient: {
-            select: {
-              id:        true,
-              firstName: true,
-              lastName:  true,
-              phone:     true,
-            },
-          },
-        },
+        include: includePeople(),
         orderBy: { date: "asc" },
       }),
       prisma.blockedSlot.findMany({
@@ -46,20 +38,18 @@ export const getWeeklySchedule = async (req, res) => {
       }),
     ]);
 
-    const noShows = await getNoShowStats(appointments.map((a) => a.patientId), req.user.clinicId);
+    const noShows = await getNoShowStatsForAppointments(appointments, req.user.clinicId);
 
     const formattedAppointments = appointments.map((appt) => ({
       id:              appt.id,
-      patientId:       appt.patient.id,
-      patientName:     `${appt.patient.firstName} ${appt.patient.lastName}`,
-      patientPhone:    appt.patient.phone,
+      ...patientFields(appt),
       date:            appt.date,
       time:            appt.time,
       reason:          appt.reason,
       status:          appt.status,
       notes:           appt.notes || null,
       rejectionReason: appt.rejectionReason,
-      ...noShowFields(noShows, appt.patientId),
+      ...noShowFields(noShows, patientKeyOf(appt)),
     }));
 
     return res.status(200).json({

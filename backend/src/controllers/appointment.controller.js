@@ -1,151 +1,44 @@
 import prisma from "../lib/prisma.js";
 import { NO_SHOW_STATUS, paymentMethod } from "../lib/noShows.js";
-import { dayOfWeekUTC, validSlotsForDay, isSlotBlocked, blockedSlotLabels } from "../lib/slots.js";
+import { blockedSlotLabels } from "../lib/slots.js";
 import { notify } from "../lib/notify.js";
-import { bookableClinicWhere } from "../lib/subscription.js";
-
-// Is the doctor's clinic taking bookings right now (approved, trial or
-// subscription running)? Same rule as the public lists.
-const clinicTakesBookings = async (clinicId) =>
-  (await prisma.clinic.count({ where: { id: clinicId, ...bookableClinicWhere() } })) > 0;
-const CLINIC_CLOSED = { success: false, code: "CLINIC_UNAVAILABLE", message: "This clinic is not taking online bookings right now" };
+import { bookAppointment, clinicTakesBookings, CLINIC_CLOSED, validateSlot } from "../lib/booking.js";
 
 const fmtDate = (d) => new Date(d).toISOString().slice(0, 10);
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-const todayStr = () => new Date().toISOString().slice(0, 10);
-
-// Validate a requested (date, time) against the doctor's real availability and
-// blocked slots. Returns an error object { status, message } or null if valid.
-async function validateSlot(doctorId, doctor, date, time) {
-  if (typeof date !== "string" || typeof time !== "string") {
-    return { status: 400, message: "Date and time are required" };
-  }
-  const dateStr = date.split("T")[0];
-  if (!DATE_RE.test(dateStr)) {
-    return { status: 400, message: "Invalid date format, expected YYYY-MM-DD" };
-  }
-  if (dateStr < todayStr()) {
-    return { status: 400, message: "Cannot book an appointment in the past" };
-  }
-
-  const day = dayOfWeekUTC(dateStr);
-  if (!day) {
-    return { status: 400, message: "Invalid date" };
-  }
-
-  const availability = await prisma.availability.findMany({
-    where: { doctorId, day, isActive: true },
-    select: { startTime: true, endTime: true },
-  });
-  const valid = validSlotsForDay(availability, doctor.appointmentDuration);
-  if (!valid.includes(time)) {
-    return { status: 400, message: "The selected time is not available for this doctor" };
-  }
-
-  const startOfDay = new Date(`${dateStr}T00:00:00.000Z`);
-  const endOfDay   = new Date(`${dateStr}T23:59:59.999Z`);
-  const blocks = await prisma.blockedSlot.findMany({
-    where: { doctorId, date: { gte: startOfDay, lte: endOfDay } },
-    select: { startTime: true, endTime: true },
-  });
-  if (isSlotBlocked(time, blocks)) {
-    return { status: 409, message: "This time slot is not available" };
-  }
-
-  return null;
-}
-
 // POST /api/appointments
+// The patient books online; the rules (doctor, clinic, slot) live in lib/booking.js.
 export const createAppointment = async (req, res) => {
   const { doctorId, date, time, reason } = req.body;
 
-  const docId = parseInt(doctorId);
-  if (!Number.isInteger(docId) || docId <= 0) {
-    return res.status(400).json({ success: false, message: "Invalid doctor ID" });
-  }
-
   try {
-    const doctor = await prisma.doctor.findUnique({
-      where: { id: docId },
-    });
-
-    if (!doctor) {
-      return res.status(404).json({ success: false, message: "Doctor not found" });
-    }
-
-    if (doctor.status !== "APPROVED" || doctor.profileStatus !== "APPROVED") {
-      return res.status(400).json({ success: false, message: "Doctor is not available" });
-    }
-
-    if (!(await clinicTakesBookings(doctor.clinicId))) {
-      return res.status(400).json(CLINIC_CLOSED);
-    }
-
-    const slotError = await validateSlot(docId, doctor, date, time);
-    if (slotError) {
-      return res.status(slotError.status).json({ success: false, message: slotError.message });
-    }
-
-    const dateStr    = date.split("T")[0];
-    const startOfDay = new Date(`${dateStr}T00:00:00.000Z`);
-    const endOfDay   = new Date(`${dateStr}T23:59:59.999Z`);
-
-    const existing = await prisma.appointment.findFirst({
-      where: {
-        doctorId: docId,
-        date:     { gte: startOfDay, lte: endOfDay },
-        time,
-        status:   { notIn: ["CANCELLED"] },
-      },
-    });
-
-    if (existing) {
-      return res.status(409).json({
-        success: false,
-        message: "This time slot is already booked",
-      });
-    }
-
-    let appointment;
-    try {
-      appointment = await prisma.appointment.create({
-        data: {
-          clinicId:  doctor.clinicId, // derived from the doctor, never from input
-          patientId: req.user.id,
-          doctorId:  docId,
-          date:      startOfDay,
-          time,
-          reason:    reason || null,
-          status:    "PENDING",
-        },
-        include: {
-          doctor: {
-            select: {
-              firstName:      true,
-              lastName:       true,
-              specialisation: true,
-              profilePhoto:   true,
-            },
+    const result = await bookAppointment({
+      doctorId,
+      date,
+      time,
+      reason,
+      patientId: req.user.id,
+      status:    "PENDING",
+      source:    "ONLINE",
+      include: {
+        doctor: {
+          select: {
+            firstName:      true,
+            lastName:       true,
+            specialisation: true,
+            profilePhoto:   true,
           },
         },
-      });
-    } catch (err) {
-      // The partial unique index rejects a concurrent duplicate booking.
-      if (err.code === "P2002") {
-        return res.status(409).json({
-          success: false,
-          message: "This time slot is already booked",
-        });
-      }
-      throw err;
-    }
+      },
+    });
+    if (!result.ok) return res.status(result.status).json(result.body);
+    const { appointment } = result;
 
     // Let the doctor know a new appointment is awaiting their confirmation.
     await notify({
       userType: "DOCTOR",
-      userId:   docId,
-      clinicId: doctor.clinicId,
+      userId:   appointment.doctorId,
+      clinicId: appointment.clinicId,
       type:     "NEW_APPOINTMENT",
       title:    "New appointment request",
       message:  `A patient booked ${fmtDate(appointment.date)} at ${appointment.time}.`,

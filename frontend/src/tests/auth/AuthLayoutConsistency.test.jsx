@@ -11,7 +11,7 @@ import { renderWithProviders } from '../renderWithProviders';
 // The doctor form lists clinics to apply to.
 vi.mock('../../services/clinics', async (importOriginal) => ({
   ...(await importOriginal()),
-  clinicsApi: { list: vi.fn(async () => ({ success: true, clinics: [] })), get: vi.fn() },
+  clinicsApi: { list: vi.fn(), forDoctorSignup: vi.fn(async () => ({ success: true, clinics: [] })), get: vi.fn() },
 }));
 
 const CARE = 'Better Care,\nA Healthier Life';

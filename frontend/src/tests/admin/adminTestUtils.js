@@ -37,6 +37,10 @@ export function mockAdminApi() {
     activityLogs: vi.fn(),
     auditLogs: vi.fn(),
     noShows: vi.fn(),
+    appointments: vi.fn(),
+    searchClinicPatients: vi.fn(),
+    walkInSlots: vi.fn(),
+    bookWalkIn: vi.fn(),
   };
 }
 

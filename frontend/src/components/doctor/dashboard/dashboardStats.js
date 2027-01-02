@@ -39,14 +39,16 @@ export function buildDashboardStats(appointments = [], today = dayjs()) {
 
   const weekdays = Object.fromEntries(WEEK_ORDER.map((day) => [day, 0]));
   const outcomes = emptyOutcomes();
-  const completedVisits = new Map(); // patientId -> completed visits
-  const firstBooking = new Map(); // patientId -> first non-cancelled appointment day
+  // Per patient: an account or a walk-in's clinic file, named by patientKey ("P12" / "C5").
+  const completedVisits = new Map(); // patient -> completed visits
+  const firstBooking = new Map(); // patient -> first non-cancelled appointment day
   const repeatNoShowSoon = new Set();
   let awaitingOutcome = 0;
   let earningsThisMonth = 0;
   let earningsLastMonth = 0;
 
   for (const appt of appointments) {
+    const patient = appt.patientKey ?? appt.patientId;
     const outcome = outcomeOf(appt);
     const day = appointmentDay(appt.date);
     if (!outcome || !day) continue;
@@ -59,18 +61,18 @@ export function buildDashboardStats(appointments = [], today = dayjs()) {
     if (outcome !== 'cancelled') {
       // dayjs: 0 = Sunday; WEEK_ORDER starts on Monday.
       weekdays[WEEK_ORDER[(dayjs(day).day() + 6) % 7]] += 1;
-      const first = firstBooking.get(appt.patientId);
-      if (!first || day < first) firstBooking.set(appt.patientId, day);
+      const first = firstBooking.get(patient);
+      if (!first || day < first) firstBooking.set(patient, day);
     }
 
     if (outcome === 'completed') {
-      completedVisits.set(appt.patientId, (completedVisits.get(appt.patientId) || 0) + 1);
+      completedVisits.set(patient, (completedVisits.get(patient) || 0) + 1);
     }
 
     if (outcome === 'booked') {
       if (week[day]) {
         week[day][status === 'PENDING' ? 'pending' : 'confirmed'] += 1;
-        if (appt.repeatNoShow) repeatNoShowSoon.add(appt.patientId);
+        if (appt.repeatNoShow) repeatNoShowSoon.add(patient);
       }
       // A confirmed visit whose day has passed still needs "Completed" or "No-Show".
       if (status !== 'PENDING' && day < todayKey) awaitingOutcome += 1;

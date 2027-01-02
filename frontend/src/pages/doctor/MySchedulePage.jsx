@@ -13,6 +13,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
 import PageHeader from '../../components/common/PageHeader';
+import DoctorWalkInButton from '../../components/walkIn/DoctorWalkInButton';
+import WalkInTag from '../../components/walkIn/WalkInTag';
 import ErrorState from '../../components/common/ErrorState';
 import StatusTag from '../../components/common/StatusTag';
 import PatientNotesModal from '../../components/doctor/PatientNotesModal';
@@ -394,6 +396,8 @@ export default function MySchedulePage() {
     setNotesTarget({
       id: selected.id,
       patientId: selected.patientId,
+      clinicPatientId: selected.clinicPatientId,
+      patientKey: selected.patientKey,
       name: selected.patientName,
       time: selected.time,
       reason: selected.reason,
@@ -694,9 +698,10 @@ export default function MySchedulePage() {
               <Button icon={<EditOutlined />} onClick={() => navigate('/doctor/availability')}>
                 {t('doctor.schedule.editAvailability')}
               </Button>
-              <Button type="primary" icon={<PlusOutlined />} onClick={() => setBlockOpen(true)}>
+              <Button icon={<PlusOutlined />} onClick={() => setBlockOpen(true)}>
                 {t('doctor.schedule.blockSlot')}
               </Button>
+              <DoctorWalkInButton />
             </>
           }
         />
@@ -781,7 +786,7 @@ export default function MySchedulePage() {
             if (!notesOpen) setSelected(null);
           }}
           footer={[
-            <Button key="notes" icon={<FileTextOutlined />} onClick={openNotes} disabled={!selected?.patientId}>
+            <Button key="notes" icon={<FileTextOutlined />} onClick={openNotes} disabled={!selected?.patientId && !selected?.clinicPatientId}>
               {selected?.notes ? t('doctor.schedule.editNotes') : t('doctor.schedule.addNotes')}
             </Button>,
             <Button key="close" type="primary" onClick={() => setDetailOpen(false)}>{t('common.actions.close')}</Button>,
@@ -799,6 +804,7 @@ export default function MySchedulePage() {
                   children: (
                     <Flex align="center" gap={8} wrap>
                       <Typography.Text strong style={{ color: 'var(--app-primary)' }}>{selected.patientName}</Typography.Text>
+                      {selected.walkIn && <WalkInTag />}
                       <NoShowFlag count={selected.noShowCount} repeat={selected.repeatNoShow} lastAt={selected.lastNoShowAt} />
                     </Flex>
                   ),

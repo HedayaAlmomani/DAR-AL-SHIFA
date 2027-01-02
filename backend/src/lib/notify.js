@@ -5,6 +5,8 @@ import { logger } from "./logger.js";
 // failure must never break the action that triggered it, so errors are logged
 // and swallowed. Returns the created row, or null on failure.
 export const notify = async ({ userType, userId, type, title, message, link = null, clinicId = null }) => {
+  // Walk-in patients have no account, so there is no one to notify.
+  if (userId == null) return null;
   try {
     const n = await prisma.notification.create({
       data: { userType, userId, type, title, message, link, clinicId },

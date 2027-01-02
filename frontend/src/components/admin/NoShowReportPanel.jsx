@@ -20,6 +20,7 @@ import {
   stripDoctorPrefix,
 } from './adminUtils';
 import { REPEAT_NO_SHOW_THRESHOLD } from '../../services/admin';
+import WalkInTag from '../walkIn/WalkInTag';
 import { getErrorMessage } from '../../services/api';
 import { formatAppointmentDate, formatDateTime, formatTime } from '../../utils/format';
 import './admin.css';
@@ -50,7 +51,9 @@ export default function NoShowReportPanel({ data, loading, error, onRetry, searc
     () => patients.filter((p) => isRepeatNoShow(p, threshold)).sort(byNoShowsDesc),
     [patients, threshold]
   );
-  const repeatIds = useMemo(() => new Set(repeatPatients.map((p) => p.patientId)), [repeatPatients]);
+  // A patient is an account or a walk-in's clinic file (no account): patientKey names either.
+  const keyOf = (p) => p.patientKey ?? p.patientId;
+  const repeatIds = useMemo(() => new Set(repeatPatients.map((p) => p.patientKey ?? p.patientId)), [repeatPatients]);
   const filtered = useMemo(
     () =>
       records.filter((r) =>
@@ -105,15 +108,21 @@ export default function NoShowReportPanel({ data, loading, error, onRetry, searc
   const patientCell = (r) => (
     <Flex vertical gap={2} style={{ minWidth: 0 }}>
       <Flex gap={6} align="center" wrap>
-        <button
-          type="button"
-          className="admin-plain-button admin-link-text"
-          onClick={() => show(r.patientId, r.patientName, r.patientEmail)}
-          title={t('admin.noShows.showPatient', { name: r.patientName })}
-        >
-          {r.patientName}
-        </button>
-        {repeatIds.has(r.patientId) && <RepeatNoShowFlag threshold={threshold} />}
+        {r.walkIn ? (
+          // No account to open in the patients tab.
+          <Typography.Text strong style={{ overflowWrap: 'anywhere' }}>{r.patientName}</Typography.Text>
+        ) : (
+          <button
+            type="button"
+            className="admin-plain-button admin-link-text"
+            onClick={() => show(r.patientId, r.patientName, r.patientEmail)}
+            title={t('admin.noShows.showPatient', { name: r.patientName })}
+          >
+            {r.patientName}
+          </button>
+        )}
+        {r.walkIn && <WalkInTag />}
+        {repeatIds.has(keyOf(r)) && <RepeatNoShowFlag threshold={threshold} />}
       </Flex>
       <LtrLine>{r.patientEmail}</LtrLine>
       <LtrLine>{r.patientPhone}</LtrLine>
@@ -250,31 +259,43 @@ export default function NoShowReportPanel({ data, loading, error, onRetry, searc
                 <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('admin.noShows.repeatEmpty', { threshold })} />
               ) : (
                 <Flex vertical gap={10} role="list" aria-label={t('admin.noShows.repeatTitle')} className="admin-noshow-list">
-                  {repeatPatients.map((p) => (
-                    <div key={p.patientId} role="listitem">
-                      <button
-                        type="button"
-                        className="admin-plain-button admin-noshow-item"
-                        onClick={() => show(p.patientId, p.name, p.email)}
-                        title={t('admin.noShows.showPatient', { name: p.name })}
-                      >
-                        <Flex align="center" gap={12}>
-                          <DoctorAvatar person={splitName(p.name)} size={40} />
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <Typography.Text strong style={{ display: 'block', overflowWrap: 'anywhere' }}>{p.name}</Typography.Text>
-                            <LtrLine>{p.email}</LtrLine>
-                            <LtrLine>{p.phone}</LtrLine>
-                            {p.lastNoShowAt && (
-                              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                                {t('admin.noShows.lastShort', { date: noShowDate(p.lastNoShowAt) })}
-                              </Typography.Text>
-                            )}
-                          </div>
-                          <NoShowCountTag count={noShowCountOf(p)} repeat />
-                        </Flex>
-                      </button>
-                    </div>
-                  ))}
+                  {repeatPatients.map((p) => {
+                    const body = (
+                      <Flex align="center" gap={12}>
+                        <DoctorAvatar person={splitName(p.name)} size={40} />
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <Flex align="center" gap={6} wrap>
+                            <Typography.Text strong style={{ overflowWrap: 'anywhere' }}>{p.name}</Typography.Text>
+                            {p.walkIn && <WalkInTag />}
+                          </Flex>
+                          <LtrLine>{p.email}</LtrLine>
+                          <LtrLine>{p.phone}</LtrLine>
+                          {p.lastNoShowAt && (
+                            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                              {t('admin.noShows.lastShort', { date: noShowDate(p.lastNoShowAt) })}
+                            </Typography.Text>
+                          )}
+                        </div>
+                        <NoShowCountTag count={noShowCountOf(p)} repeat />
+                      </Flex>
+                    );
+                    return (
+                      <div key={keyOf(p)} role="listitem">
+                        {p.walkIn ? (
+                          <div className="admin-noshow-item">{body}</div>
+                        ) : (
+                          <button
+                            type="button"
+                            className="admin-plain-button admin-noshow-item"
+                            onClick={() => show(p.patientId, p.name, p.email)}
+                            title={t('admin.noShows.showPatient', { name: p.name })}
+                          >
+                            {body}
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
                 </Flex>
               )}
             </Card>

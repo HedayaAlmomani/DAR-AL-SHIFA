@@ -6,10 +6,12 @@ import {
   CLINIC_PAYMENT,
   CLINIC_PAYMENT_METHODS,
   getNoShowStats,
+  getNoShowStatsForAppointments,
   noShowFields,
   isTodayOrPast,
   paymentMethod,
 } from "../lib/noShows.js";
+import { includePeople, patientFields, patientKeyOf } from "../lib/patientRef.js";
 
 const fmtDate = (d) => new Date(d).toISOString().slice(0, 10);
 
@@ -19,27 +21,18 @@ export const getDoctorAppointments = async (req, res) => {
     const appointments = await prisma.appointment.findMany({
       where: { doctorId: req.user.id },
       include: {
-        patient: {
-          select: {
-            id:        true,
-            firstName: true,
-            lastName:  true,
-            phone:     true,
-          },
-        },
+        ...includePeople(),
         payment: { select: { amount: true, total: true, cardName: true, cardLast4: true, status: true, paidAt: true } },
       },
       orderBy: { date: "asc" },
     });
 
     // No-show history per patient within this doctor's clinic, so repeat no-shows can be flagged.
-    const noShows = await getNoShowStats(appointments.map((a) => a.patientId), req.user.clinicId);
+    const noShows = await getNoShowStatsForAppointments(appointments, req.user.clinicId);
 
     const formatted = appointments.map((appt) => ({
       id:              appt.id,
-      patientId:       appt.patientId,
-      patientName:     `${appt.patient.firstName} ${appt.patient.lastName}`,
-      patientPhone:    appt.patient.phone,
+      ...patientFields(appt),
       date:            appt.date,
       time:            appt.time,
       reason:          appt.reason,
@@ -49,7 +42,7 @@ export const getDoctorAppointments = async (req, res) => {
       payment:         appt.payment && appt.payment.status === "SUCCESS"
         ? { amount: appt.payment.amount, method: paymentMethod(appt.payment), paidAt: appt.payment.paidAt }
         : null,
-      ...noShowFields(noShows, appt.patientId),
+      ...noShowFields(noShows, patientKeyOf(appt)),
     }));
 
     return res.status(200).json({ success: true, appointments: formatted });
@@ -230,6 +223,42 @@ export const getPatientNotes = async (req, res) => {
     return res.status(500).json({ success: false, message: "Internal server error" });
   }
 };
+// GET /api/doctor/clinic-patients/:clinicPatientId/notes
+// The same as getPatientNotes, for a clinic patient file (a walk-in without an account).
+export const getClinicPatientNotes = async (req, res) => {
+  const doctorId        = req.user.id;
+  const clinicPatientId = Number(req.params.clinicPatientId);
+
+  if (!Number.isInteger(clinicPatientId) || clinicPatientId <= 0) {
+    return res.status(400).json({ success: false, message: "Invalid patient ID" });
+  }
+
+  try {
+    const appointments = await prisma.appointment.findMany({
+      where:   { doctorId, clinicPatientId, notes: { not: null } },
+      orderBy: { date: "desc" },
+      select:  { id: true, date: true, time: true, reason: true, notes: true },
+    });
+
+    const notes = appointments.map((apt) => ({
+      id:      apt.id,
+      date:    new Date(apt.date).toLocaleDateString("en-US", {
+        month: "short", day: "numeric", year: "numeric"
+      }),
+      time:    apt.time,
+      reason:  apt.reason || "—",
+      summary: apt.notes,
+    }));
+
+    const noShows = await getNoShowStatsForAppointments([{ clinicPatientId }], req.user.clinicId);
+
+    return res.status(200).json({ success: true, notes, ...noShowFields(noShows, `C${clinicPatientId}`) });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ success: false, message: "Internal server error" });
+  }
+};
+
 // PATCH /api/doctor/appointments/:id/complete
 // The patient attended and paid at the clinic. Body (optional): { paymentMethod: "CASH" | "CARD" }.
 // The face-to-face payment is recorded in the Payment table so billing, invoices and earnings stay complete.
@@ -286,8 +315,9 @@ export const completeAppointment = async (req, res) => {
         ? [prisma.payment.create({
             data: {
               clinicId:      appointment.clinicId,
-              appointmentId: parsedId,
-              patientId:     appointment.patientId,
+              appointmentId:   parsedId,
+              patientId:       appointment.patientId,
+              clinicPatientId: appointment.clinicPatientId,
               amount:        fee,
               serviceFee:    0,
               total:         fee,
@@ -369,7 +399,7 @@ export const markNoShow = async (req, res) => {
       data:  { status: NO_SHOW_STATUS },
     });
 
-    const stats = await getNoShowStats([appointment.patientId], appointment.clinicId);
+    const stats = await getNoShowStatsForAppointments([appointment], appointment.clinicId);
 
     await recordAudit({
       actorType:  "DOCTOR",
@@ -377,7 +407,9 @@ export const markNoShow = async (req, res) => {
       action:     "APPOINTMENT_NO_SHOW",
       targetType: "APPOINTMENT",
       targetId:   parsedId,
-      details:    `Patient ${appointment.patientId} did not attend`,
+      details:    appointment.patientId
+        ? `Patient ${appointment.patientId} did not attend`
+        : `Clinic patient file ${appointment.clinicPatientId} did not attend`,
       clinicId:   appointment.clinicId,
     });
 
@@ -395,7 +427,7 @@ export const markNoShow = async (req, res) => {
       success:     true,
       message:     "Appointment marked as no-show",
       appointment: updated,
-      ...noShowFields(stats, appointment.patientId),
+      ...noShowFields(stats, patientKeyOf(appointment)),
     });
   } catch (err) {
     console.error(err);

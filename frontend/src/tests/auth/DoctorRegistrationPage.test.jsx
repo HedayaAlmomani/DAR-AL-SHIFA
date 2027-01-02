@@ -6,6 +6,7 @@ import { authApi } from '../../services/auth';
 import { specialtiesApi } from '../../services/specialties';
 import { TEST_SPECIALTIES } from '../specialtiesFixture';
 import { subscriptionsApi } from '../../services/subscriptions';
+import { clinicsApi } from '../../services/clinics';
 
 // Shared CI machines can be slow: give async queries more room than the 1s default.
 configure({ asyncUtilTimeout: 5000 });
@@ -15,15 +16,19 @@ vi.mock('../../services/auth', async (importOriginal) => ({
   authApi: { registerDoctor: vi.fn() },
 }));
 
-// The clinic picker lists the public clinics.
+// The clinic picker lists the clinics a doctor can join (GET /auth/doctor/clinics),
+// not the public directory patients browse.
 vi.mock('../../services/clinics', async (importOriginal) => ({
   ...(await importOriginal()),
   clinicsApi: {
-    list: vi.fn(async () => ({
+    list: vi.fn(),
+    forDoctorSignup: vi.fn(async () => ({
       success: true,
       clinics: [
         { id: 2, slug: 'irbid-specialty', name: 'Irbid Specialty Clinics', nameAr: 'عيادات إربد التخصصية', city: 'Irbid' },
         { id: 3, slug: 'zarqa-women-children', name: 'Zarqa Women & Children Clinic', nameAr: null, city: 'Zarqa' },
+        // A new clinic with no approved doctors yet: not in the directory, but doctors can join it.
+        { id: 4, slug: 'hedaya-clinic', name: 'Hedaya Clinic', nameAr: null, city: 'Amman' },
       ],
     })),
     get: vi.fn(),
@@ -141,6 +146,19 @@ describe('DoctorRegistrationPage', () => {
     submit();
     await waitFor(() => expect(authApi.registerDoctor).toHaveBeenCalledTimes(1));
     expect(authApi.registerDoctor.mock.calls[0][0].clinicSlug).toBe('zarqa-women-children');
+  });
+
+  it("lists clinics a doctor can join, including new ones without doctors, not the patients' directory", async () => {
+    authApi.registerDoctor.mockResolvedValueOnce({ success: true, doctor: { id: 9, firstName: 'Ann', lastName: 'Perera', email: 'ann@clinic.com' } });
+    renderWithProviders(<DoctorRegistrationPage />, { route: '/doctor/register' });
+    await fillValid();
+    fireEvent.mouseDown(screen.getByLabelText(/^Clinic/));
+    fireEvent.click(await screen.findByTitle('Hedaya Clinic · Amman'));
+    submit();
+    await waitFor(() => expect(authApi.registerDoctor).toHaveBeenCalledTimes(1));
+    expect(authApi.registerDoctor.mock.calls[0][0].clinicSlug).toBe('hedaya-clinic');
+    expect(clinicsApi.forDoctorSignup).toHaveBeenCalled();
+    expect(clinicsApi.list).not.toHaveBeenCalled();
   });
 
   it("joins the clinic from its admin's link, even one not listed yet", async () => {

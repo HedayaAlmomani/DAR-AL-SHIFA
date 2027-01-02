@@ -44,6 +44,7 @@ export const Pages = {
   DoctorEarnings: lazy(() => import('../pages/doctor/DoctorEarningsPage')),
   // Admin
   AdminDashboard: lazy(() => import('../pages/admin/AdminDashboardPage')),
+  AdminAppointments: lazy(() => import('../pages/admin/AdminAppointmentsPage')),
   DoctorManagement: lazy(() => import('../pages/admin/DoctorManagementPage')),
   PatientManagement: lazy(() => import('../pages/admin/PatientManagementPage')),
   AuditLogs: lazy(() => import('../pages/admin/AuditLogsPage')),
