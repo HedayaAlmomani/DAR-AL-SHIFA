@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Button, Card, Col, Empty, Flex, Grid, Row, Segmented, Skeleton, Table, Tag, Tooltip, Typography, theme } from 'antd';
+import { Alert, Button, Card, Col, ConfigProvider, Empty, Flex, Grid, Row, Segmented, Skeleton, Table, Tag, Tooltip, Typography } from 'antd';
 import {
   CalendarOutlined, CreditCardOutlined, FieldTimeOutlined, FileTextOutlined, HistoryOutlined, NumberOutlined,
   ReloadOutlined, RollbackOutlined, ShopOutlined, WalletOutlined,
@@ -21,10 +21,12 @@ import {
   feeBreakdown, invoiceNumber, isRefunded, personFromDoctorName, refundBlockReason,
 } from '../../components/billing/billingUtils';
 import { formatAppointmentDate, formatCurrency, formatDate, formatTime } from '../../utils/format';
+import { COMPACT_THEME } from '../../theme/compactTheme';
 import '../../components/billing/billing.css';
+import '../../components/billing/billingPage.css';
 
-// Purple, like the REFUNDED status tag.
-const REFUND_COLOR = '#9333ea';
+// Stat tile colours come from the Settings theme: a blend of the two brand colours for refunds.
+const REFUND_TONE = 'color-mix(in srgb, var(--app-primary), var(--app-secondary))';
 const sum = (list) => list.reduce((acc, p) => acc + feeBreakdown(p).total, 0);
 
 function VisitCountdown({ days }) {
@@ -39,55 +41,77 @@ function VisitCountdown({ days }) {
   );
 }
 
+// Card heading: tinted icon, title, optional subtitle and something on the far side.
+function SectionHead({ icon, tone = 'var(--app-primary)', title, subtitle, extra, className = '' }) {
+  return (
+    <div className={`billing-page__head ${className}`.trim()}>
+      <span className="billing-page__head-icon" style={{ '--tone': tone }} aria-hidden="true">{icon}</span>
+      <div className="billing-page__head-text">
+        <Typography.Title level={5} className="billing-page__title">{title}</Typography.Title>
+        {subtitle && <span className="billing-page__subtitle">{subtitle}</span>}
+      </div>
+      {extra}
+    </div>
+  );
+}
+
+// Doctor avatar with name and speciality; both are typed text, so <bdi> keeps their own direction.
+function DoctorCell({ name, specialisation, size = 30 }) {
+  return (
+    <div className="billing-page__doctor">
+      <DoctorAvatar person={personFromDoctorName(name)} size={size} />
+      <div className="billing-page__doctor-text">
+        <bdi className="billing-page__name">{name}</bdi>
+        {specialisation && <bdi className="billing-page__sub">{specialisation}</bdi>}
+      </div>
+    </div>
+  );
+}
+
 // Confirmed visits still to be paid. Nothing is paid here: the patient pays at the clinic, at the visit.
 function DueAtVisits({ appointments, total }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
   return (
-    <Card className="surface-card" style={{ marginBottom: 20 }} data-testid="due-at-visits">
-      <Flex justify="space-between" align="flex-start" gap={12} wrap style={{ marginBottom: 16 }}>
-        <Flex vertical gap={4} style={{ minWidth: 0, flex: '1 1 260px' }}>
-          <Typography.Title level={5} style={{ margin: 0 }}>
-            <ShopOutlined style={{ color: 'var(--app-secondary)', marginInlineEnd: 8 }} />
-            {t('billing.due.title')}
-          </Typography.Title>
-          <Typography.Text type="secondary">{t('billing.due.subtitle')}</Typography.Text>
-        </Flex>
-        <Flex vertical align="flex-end" gap={2}>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>{t('billing.due.total')}</Typography.Text>
-          <Amount value={total} style={{ fontWeight: 700, fontSize: 18 }} />
-        </Flex>
-      </Flex>
-      <Flex vertical gap={10}>
+    <Card className="surface-card billing-page__card" data-testid="due-at-visits">
+      <SectionHead
+        icon={<ShopOutlined />}
+        tone="var(--app-secondary)"
+        title={t('billing.due.title')}
+        subtitle={t('billing.due.subtitle')}
+        extra={
+          <div className="billing-page__due-total">
+            <span className="billing-page__due-total-label">{t('billing.due.total')}</span>
+            <span className="billing-page__due-total-value"><Amount value={total} /></span>
+          </div>
+        }
+      />
+      <div className="billing-page__due-list">
         {appointments.map((a) => (
-          <Flex key={a.id} className="billing-due-row" align="center" justify="space-between" gap={12} wrap>
-            <Flex align="center" gap={12} style={{ minWidth: 0, flex: '1 1 220px' }}>
-              <DoctorAvatar person={personFromDoctorName(a.doctorName)} size={40} />
-              <div style={{ minWidth: 0 }}>
-                <Typography.Text strong style={{ display: 'block' }}>{a.doctorName}</Typography.Text>
-                <Typography.Text type="secondary" style={{ fontSize: 13 }}>{a.specialisation}</Typography.Text>
-              </div>
-            </Flex>
-            <Flex vertical gap={4} align="flex-start" style={{ flex: '1 1 160px' }}>
-              <Typography.Text>
-                <CalendarOutlined style={{ color: 'var(--app-text-secondary)', marginInlineEnd: 6 }} />
-                {formatAppointmentDate(a.date, 'DD MMM YYYY')}, <span className="text-ltr">{formatTime(a.time)}</span>
-              </Typography.Text>
+          <div key={a.id} className="billing-page__due-row">
+            <DoctorCell name={a.doctorName} specialisation={a.specialisation} size={32} />
+            <div className="billing-page__due-when">
+              <span className="billing-page__when">
+                <CalendarOutlined aria-hidden="true" />
+                <span>
+                  {formatAppointmentDate(a.date, 'DD MMM YYYY')}, <span className="text-ltr">{formatTime(a.time)}</span>
+                </span>
+              </span>
               <VisitCountdown days={a.daysUntilVisit} />
-            </Flex>
-            <Flex align="center" gap={10} wrap>
+            </div>
+            <div className="billing-page__due-pay">
               <Amount value={a.totalAmount ?? a.consultationFee} style={{ fontWeight: 700 }} />
               <PayAtClinicTag style={{ marginInlineEnd: 0 }} />
-            </Flex>
-          </Flex>
+            </div>
+          </div>
         ))}
-      </Flex>
-      <Flex justify="flex-end" style={{ marginTop: 12 }}>
-        <Button type="link" onClick={() => navigate('/my-appointments')} style={{ paddingInline: 0 }}>
+      </div>
+      <div className="billing-page__foot">
+        <Button type="link" size="small" className="billing-page__link" onClick={() => navigate('/my-appointments')}>
           {t('billing.shared.myAppointments')}
         </Button>
-      </Flex>
+      </div>
     </Card>
   );
 }
@@ -95,7 +119,6 @@ function DueAtVisits({ appointments, total }) {
 export default function BillingPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { token } = theme.useToken();
   const screens = Grid.useBreakpoint();
   const isPhone = !screens.md;
   const paymentsQuery = useMyPayments();
@@ -141,16 +164,17 @@ export default function BillingPage() {
   };
 
   // Invoice for every payment; "Cancel & refund" only for old online card payments that are not refunded yet.
-  const renderActions = (p) => {
+  // The table uses small buttons; phone cards keep the regular size for touch.
+  const renderActions = (p, size) => {
     const reason = refundBlockReason(p, appointmentStatus.get(Number(p.appointmentId)));
     const actions = [
-      <Button key="invoice" icon={<FileTextOutlined />} onClick={() => openInvoice(p)}>
+      <Button key="invoice" size={size} icon={<FileTextOutlined />} onClick={() => openInvoice(p)}>
         {t('billing.shared.viewInvoice')}
       </Button>,
     ];
     if (reason === null || reason === 'visitTookPlace') {
       const refundButton = (
-        <Button key="refund" danger icon={<RollbackOutlined />} disabled={!!reason} onClick={() => openRefund(p)}>
+        <Button key="refund" size={size} danger icon={<RollbackOutlined />} disabled={!!reason} onClick={() => openRefund(p)}>
           {t('billing.list.refund')}
         </Button>
       );
@@ -166,9 +190,8 @@ export default function BillingPage() {
       title: t('billing.shared.invoiceNo'),
       dataIndex: 'id',
       key: 'invoice',
-      width: 130,
       render: (id, p) => (
-        <Button type="link" onClick={() => openInvoice(p)} style={{ paddingInline: 0 }}>
+        <Button type="link" className="billing-page__invoice" onClick={() => openInvoice(p)}>
           <span className="billing-invoice-no text-ltr">{invoiceNumber(id)}</span>
         </Button>
       ),
@@ -176,23 +199,15 @@ export default function BillingPage() {
     {
       title: t('billing.shared.doctor'),
       key: 'doctor',
-      render: (_, p) => (
-        <Flex align="center" gap={10}>
-          <DoctorAvatar person={personFromDoctorName(p.doctorName)} size={36} />
-          <div style={{ minWidth: 0 }}>
-            <Typography.Text strong style={{ display: 'block' }}>{p.doctorName}</Typography.Text>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>{p.specialisation}</Typography.Text>
-          </div>
-        </Flex>
-      ),
+      render: (_, p) => <DoctorCell name={p.doctorName} specialisation={p.specialisation} />,
     },
     {
       title: t('billing.shared.appointment'),
       key: 'appointment',
       render: (_, p) => (
-        <div>
-          <div>{formatAppointmentDate(p.date, 'DD MMM YYYY')}</div>
-          <Typography.Text type="secondary" className="text-ltr" style={{ fontSize: 12 }}>{formatTime(p.time)}</Typography.Text>
+        <div className="billing-page__cell">
+          <span className="billing-page__date">{formatAppointmentDate(p.date, 'DD MMM YYYY')}</span>
+          <span className="billing-page__sub text-ltr">{formatTime(p.time)}</span>
         </div>
       ),
     },
@@ -200,13 +215,13 @@ export default function BillingPage() {
       title: t('billing.shared.datePaid'),
       dataIndex: 'paidAt',
       key: 'paidAt',
-      render: (v) => formatDate(v),
+      render: (v) => <span className="billing-page__date">{formatDate(v)}</span>,
       sorter: (a, b) => new Date(a.paidAt) - new Date(b.paidAt),
     },
     {
       title: t('billing.shared.paymentMethod'),
       key: 'method',
-      render: (_, p) => <PaymentMethod payment={p} withIcon />,
+      render: (_, p) => <span className="billing-page__method"><PaymentMethod payment={p} withIcon /></span>,
     },
     {
       title: t('billing.shared.amount'),
@@ -219,21 +234,19 @@ export default function BillingPage() {
       title: t('billing.shared.status'),
       key: 'status',
       render: (_, p) => (
-        <Flex vertical gap={2} align="flex-start">
+        <div className="billing-page__status">
           <StatusTag status={p.status} />
           {isRefunded(p) && p.refundedAt && (
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {t('billing.shared.refundedOn', { date: formatDate(p.refundedAt) })}
-            </Typography.Text>
+            <span className="billing-page__sub">{t('billing.shared.refundedOn', { date: formatDate(p.refundedAt) })}</span>
           )}
-        </Flex>
+        </div>
       ),
     },
     {
       title: t('billing.shared.actions'),
       key: 'actions',
       align: 'end',
-      render: (_, p) => <Flex gap={8} justify="flex-end">{renderActions(p)}</Flex>,
+      render: (_, p) => <div className="billing-page__actions">{renderActions(p, 'small')}</div>,
     },
   ];
 
@@ -243,45 +256,49 @@ export default function BillingPage() {
     { value: 'refunded', label: `${t('billing.list.filterRefunded')} (${stats.refunded.length})` },
   ];
 
+  const noMatch = <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('billing.list.noMatch')} className="billing-page__no-match" />;
+
   let list;
   if (paymentsQuery.isPending) {
-    list = <Skeleton active paragraph={{ rows: 6 }} />;
+    list = <Skeleton active title={false} paragraph={{ rows: 5 }} className="billing-page__skeleton" />;
   } else if (paymentsQuery.isError) {
     list = <ErrorState error={paymentsQuery.error} onRetry={paymentsQuery.refetch} />;
   } else if (payments.length === 0) {
     list = (
       <Empty
-        image={<CreditCardOutlined style={{ fontSize: 56, color: 'var(--app-text-secondary)', opacity: 0.5 }} />}
+        className="billing-page__empty"
+        image={<span className="billing-page__empty-icon"><CreditCardOutlined /></span>}
         description={
-          <Flex vertical gap={4}>
+          <Flex vertical gap={2}>
             <Typography.Text strong>{t('billing.list.empty')}</Typography.Text>
-            <Typography.Text type="secondary">{t('billing.list.emptyHint')}</Typography.Text>
+            <Typography.Text type="secondary" className="billing-page__empty-hint">{t('billing.list.emptyHint')}</Typography.Text>
           </Flex>
         }
-        style={{ padding: '32px 0' }}
       >
         <Button type="primary" onClick={() => navigate('/my-appointments')}>{t('billing.shared.myAppointments')}</Button>
       </Empty>
     );
   } else if (isPhone) {
     list = visible.length ? (
-      <Flex vertical gap={12}>
+      <div className="billing-page__cards">
         {visible.map((p) => (
           <PaymentMobileCard key={p.id} payment={p} actions={renderActions(p)} />
         ))}
-      </Flex>
+      </div>
     ) : (
-      <Empty description={t('billing.list.noMatch')} />
+      noMatch
     );
   } else {
     list = (
       <Table
+        className="billing-page__table"
+        size="small"
         rowKey="id"
         columns={columns}
         dataSource={visible}
-        pagination={{ pageSize: 10, hideOnSinglePage: true }}
-        scroll={{ x: 1180 }}
-        locale={{ emptyText: <Empty description={t('billing.list.noMatch')} /> }}
+        pagination={{ pageSize: 10, hideOnSinglePage: true, size: 'small' }}
+        scroll={{ x: 'max-content' }}
+        locale={{ emptyText: noMatch }}
       />
     );
   }
@@ -309,76 +326,94 @@ export default function BillingPage() {
         }
       />
 
-      <Alert
-        type="info"
-        showIcon
-        icon={<ShopOutlined />}
-        style={{ marginBottom: 20 }}
-        title={t('billing.clinic.title')}
-        description={t('billing.clinic.billingNote')}
-      />
-
-      <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
-        <Col xs={24} sm={12} xl={6}>
-          <StatCard
-            icon={<WalletOutlined />}
-            label={t('billing.stats.totalPaid')}
-            value={<span className="billing-amount">{formatCurrency(stats.paidTotal)}</span>}
-            hint={t('billing.stats.totalPaidHint', { count: stats.paid.length })}
-            color="var(--app-primary)"
-            loading={paymentsQuery.isPending}
-          />
-        </Col>
-        <Col xs={24} sm={12} xl={6}>
-          <StatCard
-            icon={<RollbackOutlined />}
-            label={t('billing.stats.refunded')}
-            value={<span className="billing-amount">{formatCurrency(stats.refundedTotal)}</span>}
-            hint={t('billing.stats.refundedHint', { count: stats.refunded.length })}
-            color={REFUND_COLOR}
-            loading={paymentsQuery.isPending}
-          />
-        </Col>
-        <Col xs={24} sm={12} xl={6}>
-          <StatCard
-            icon={<NumberOutlined />}
-            label={t('billing.stats.payments')}
-            value={payments.length}
-            hint={stats.last ? t('billing.stats.lastPayment', { date: formatDate(stats.last) }) : t('billing.stats.noPaymentsYet')}
-            color="var(--app-secondary)"
-            loading={paymentsQuery.isPending}
-          />
-        </Col>
-        <Col xs={24} sm={12} xl={6}>
-          <StatCard
+      <ConfigProvider theme={COMPACT_THEME}>
+        <div className="billing-page">
+          <Alert
+            type="info"
+            showIcon
             icon={<ShopOutlined />}
-            label={t('billing.stats.dueAtClinic')}
-            value={outstandingQuery.isError ? '—' : <span className="billing-amount">{formatCurrency(dueTotal)}</span>}
-            hint={dueVisits.length ? t('billing.stats.dueAtClinicHint', { count: dueVisits.length }) : t('billing.stats.nothingDue')}
-            color={dueVisits.length ? token.colorInfo : token.colorTextSecondary}
-            loading={outstandingQuery.isPending}
+            className="billing-page__alert"
+            title={t('billing.clinic.title')}
+            description={t('billing.clinic.billingNote')}
           />
-        </Col>
-      </Row>
 
-      {dueVisits.length > 0 && <DueAtVisits appointments={dueVisits} total={dueTotal} />}
+          <Row gutter={[12, 12]} className="billing-page__kpis">
+            <Col xs={12} xl={6}>
+              <div className="gradient-banner billing-page__total">
+                <div className="billing-page__total-body">
+                  <span className="billing-page__total-icon" aria-hidden="true"><WalletOutlined /></span>
+                  <div style={{ minWidth: 0 }}>
+                    <span className="billing-page__total-label">{t('billing.stats.totalPaid')}</span>
+                    {paymentsQuery.isPending ? (
+                      <Skeleton.Input active size="small" className="billing-page__total-skeleton" />
+                    ) : (
+                      <div className="billing-page__total-value">
+                        <span className="billing-amount">{formatCurrency(stats.paidTotal)}</span>
+                      </div>
+                    )}
+                    <span className="billing-page__total-hint">{t('billing.stats.totalPaidHint', { count: stats.paid.length })}</span>
+                  </div>
+                </div>
+              </div>
+            </Col>
+            <Col xs={12} xl={6}>
+              <StatCard
+                icon={<RollbackOutlined />}
+                label={t('billing.stats.refunded')}
+                value={<span className="billing-amount">{formatCurrency(stats.refundedTotal)}</span>}
+                hint={t('billing.stats.refundedHint', { count: stats.refunded.length })}
+                color={REFUND_TONE}
+                loading={paymentsQuery.isPending}
+              />
+            </Col>
+            <Col xs={12} xl={6}>
+              <StatCard
+                icon={<NumberOutlined />}
+                label={t('billing.stats.payments')}
+                value={payments.length}
+                hint={stats.last ? t('billing.stats.lastPayment', { date: formatDate(stats.last) }) : t('billing.stats.noPaymentsYet')}
+                color="var(--app-primary)"
+                loading={paymentsQuery.isPending}
+              />
+            </Col>
+            <Col xs={12} xl={6}>
+              <StatCard
+                icon={<ShopOutlined />}
+                label={t('billing.stats.dueAtClinic')}
+                value={outstandingQuery.isError ? '—' : <span className="billing-amount">{formatCurrency(dueTotal)}</span>}
+                hint={dueVisits.length ? t('billing.stats.dueAtClinicHint', { count: dueVisits.length }) : t('billing.stats.nothingDue')}
+                color={dueVisits.length ? 'var(--app-secondary)' : 'var(--app-text-secondary)'}
+                loading={outstandingQuery.isPending}
+              />
+            </Col>
+          </Row>
 
-      <Card className="surface-card">
-        <Flex justify="space-between" align="center" gap={12} wrap style={{ marginBottom: 16 }}>
-          <Typography.Title level={5} style={{ margin: 0 }}>{t('billing.list.title')}</Typography.Title>
-          {payments.length > 0 && (
-            <Segmented
-              options={filterOptions}
-              value={filter}
-              onChange={setFilter}
-              aria-label={t('billing.list.filterLabel')}
+          {dueVisits.length > 0 && <DueAtVisits appointments={dueVisits} total={dueTotal} />}
+
+          <Card className="surface-card billing-page__card">
+            <SectionHead
+              icon={<FileTextOutlined />}
+              title={t('billing.list.title')}
+              className={isPhone ? 'is-stacked' : ''}
+              extra={
+                payments.length > 0 && (
+                  <Segmented
+                    className="billing-page__filter"
+                    block={isPhone}
+                    options={filterOptions}
+                    value={filter}
+                    onChange={setFilter}
+                    aria-label={t('billing.list.filterLabel')}
+                  />
+                )
+              }
             />
-          )}
-        </Flex>
-        {list}
-      </Card>
+            {list}
+          </Card>
 
-      <RefundModal open={refundOpen} payment={refundTarget} onClose={closeRefund} />
+          <RefundModal open={refundOpen} payment={refundTarget} onClose={closeRefund} />
+        </div>
+      </ConfigProvider>
     </>
   );
 }

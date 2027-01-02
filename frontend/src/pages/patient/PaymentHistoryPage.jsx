@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, Card, Col, Empty, Flex, Grid, Input, Pagination, Row, Select, Skeleton, Table, Tooltip, Typography } from 'antd';
-import { CreditCardOutlined, DownloadOutlined, EyeOutlined, SearchOutlined, WalletOutlined } from '@ant-design/icons';
+import {
+  Button, Card, ConfigProvider, Empty, Flex, Grid, Input, Pagination, Select, Skeleton, Table, Tooltip, Typography,
+} from 'antd';
+import { CreditCardOutlined, DownloadOutlined, EyeOutlined, FileTextOutlined, SearchOutlined, WalletOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import PageHeader from '../../components/common/PageHeader';
 import StatusTag from '../../components/common/StatusTag';
@@ -12,18 +14,25 @@ import { Amount } from '../../components/billing/FeeBreakdown';
 import PaymentMethod, { PaymentMethodIcon } from '../../components/billing/PaymentMethod';
 import { useMyPayments } from '../../components/billing/usePayments';
 import {
-  byPaidAtDesc, feeBreakdown, invoiceNumber, isOnlinePayment, isRefunded, paymentMatches,
+  byPaidAtDesc, feeBreakdown, invoiceNumber, isOnlinePayment, isRefunded, paymentMatches, paymentMethod,
 } from '../../components/billing/billingUtils';
-import { formatCurrency, formatDateTime } from '../../utils/format';
+import { formatCurrency, formatDate } from '../../utils/format';
+import { COMPACT_THEME } from '../../theme/compactTheme';
 import '../../components/billing/billing.css';
+import '../../components/billing/paymentHistory.css';
 
 // Five per page, like the original list.
 const PAGE_SIZE = 5;
+
+// The method badge takes the theme's colours, like the doctor's earnings page: secondary for cash at the
+// clinic, primary for card at the clinic, muted for the old online checkout.
+const METHOD_TONE = { CASH: 'var(--app-secondary)', CARD: 'var(--app-primary)', ONLINE_CARD: 'var(--app-text-secondary)' };
 
 /**
  * Searchable, paginated log of every payment (the original page showed hard-coded sample data;
  * this one is built on GET /payments/my): payments made at the clinic (cash or card) and older
  * online card payments.
+ * Names are typed text, often English: <bdi> keeps their own direction on the Arabic page.
  */
 export default function PaymentHistoryPage() {
   const { t } = useTranslation();
@@ -69,13 +78,42 @@ export default function PaymentHistoryPage() {
   const viewInvoice = (p) => navigate(`/patient/billing/invoice/${p.id}`);
   const downloadInvoice = (p) => navigate(`/patient/billing/invoice/${p.id}`, { state: { print: true } });
 
-  const actions = (p) => [
-    <Tooltip key="preview" title={t('billing.history.preview')}>
-      <Button icon={<EyeOutlined />} aria-label={t('billing.history.preview')} onClick={() => openPreview(p)} />
-    </Tooltip>,
-    <Tooltip key="download" title={t('billing.shared.downloadInvoice')}>
-      <Button type="primary" ghost icon={<DownloadOutlined />} aria-label={t('billing.shared.downloadInvoice')} onClick={() => downloadInvoice(p)} />
-    </Tooltip>,
+  // Table rows: small icon buttons with tooltips.
+  const tableActions = (p) => (
+    <Flex gap={6} justify="flex-end">
+      <Tooltip title={t('billing.history.preview')}>
+        <Button size="small" icon={<EyeOutlined />} aria-label={t('billing.history.preview')} onClick={() => openPreview(p)} />
+      </Tooltip>
+      <Tooltip title={t('billing.shared.downloadInvoice')}>
+        <Button
+          size="small"
+          color="primary"
+          variant="filled"
+          icon={<DownloadOutlined />}
+          aria-label={t('billing.shared.downloadInvoice')}
+          onClick={() => downloadInvoice(p)}
+        />
+      </Tooltip>
+    </Flex>
+  );
+
+  // Phone cards: the same two actions with their labels and no tooltip (a tap would leave it stuck open).
+  // One wrapper, so this page lays them out without touching the shared card.
+  const cardActions = (p) => [
+    <div key="actions" className="pay-history__card-actions">
+      <Button icon={<EyeOutlined />} aria-label={t('billing.history.preview')} onClick={() => openPreview(p)}>
+        {t('billing.history.preview')}
+      </Button>
+      <Button
+        color="primary"
+        variant="filled"
+        icon={<DownloadOutlined />}
+        aria-label={t('billing.shared.downloadInvoice')}
+        onClick={() => downloadInvoice(p)}
+      >
+        {t('billing.shared.downloadInvoice')}
+      </Button>
+    </div>,
   ];
 
   const columns = [
@@ -83,9 +121,9 @@ export default function PaymentHistoryPage() {
       title: t('billing.shared.invoiceNo'),
       dataIndex: 'id',
       key: 'invoice',
-      width: 130,
+      width: 110,
       render: (id, p) => (
-        <Button type="link" onClick={() => viewInvoice(p)} style={{ paddingInline: 0 }}>
+        <Button type="link" className="pay-history__invoice" onClick={() => viewInvoice(p)}>
           <span className="billing-invoice-no text-ltr">{invoiceNumber(id)}</span>
         </Button>
       ),
@@ -94,67 +132,78 @@ export default function PaymentHistoryPage() {
       title: t('billing.history.doctorName'),
       key: 'doctor',
       render: (_, p) => (
-        <div>
-          <Typography.Text strong style={{ display: 'block' }}>{p.doctorName}</Typography.Text>
-          <Typography.Text type="secondary" style={{ fontSize: 12 }}>{p.specialisation}</Typography.Text>
+        <div style={{ minWidth: 0 }}>
+          <span className="pay-history__name"><bdi>{p.doctorName}</bdi></span>
+          {p.specialisation && <span className="pay-history__sub"><bdi>{p.specialisation}</bdi></span>}
         </div>
       ),
     },
-    { title: t('billing.shared.dateTime'), dataIndex: 'paidAt', key: 'paidAt', render: (v) => formatDateTime(v) },
+    {
+      title: t('billing.shared.dateTime'),
+      dataIndex: 'paidAt',
+      key: 'paidAt',
+      render: (v) => (
+        <div className="pay-history__when">
+          <span className="pay-history__date">{formatDate(v)}</span>
+          {v && <span className="pay-history__sub">{formatDate(v, 'hh:mm A')}</span>}
+        </div>
+      ),
+    },
     {
       title: t('billing.shared.paymentMethod'),
       key: 'method',
       render: (_, p) => (
-        <Flex align="center" gap={10}>
-          <PaymentMethodIcon payment={p} style={{ fontSize: 20, color: 'var(--app-primary)' }} />
-          <div>
+        <div className="pay-history__method">
+          <span className="pay-history__method-icon" style={{ '--tone': METHOD_TONE[paymentMethod(p)] }}>
+            <PaymentMethodIcon payment={p} />
+          </span>
+          <div style={{ minWidth: 0 }}>
             <PaymentMethod payment={p} />
             {/* Card details exist only for old online payments; clinic payments show none. */}
-            {isOnlinePayment(p) && p.cardName && (
-              <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>{p.cardName}</Typography.Text>
-            )}
+            {isOnlinePayment(p) && p.cardName && <span className="pay-history__sub"><bdi>{p.cardName}</bdi></span>}
           </div>
-        </Flex>
+        </div>
       ),
     },
     {
       title: t('billing.shared.amount'),
       key: 'amount',
       align: 'end',
-      render: (_, p) => <Amount value={feeBreakdown(p).total} style={{ fontWeight: 600 }} />,
+      render: (_, p) => <span className="pay-history__amount"><Amount value={feeBreakdown(p).total} /></span>,
     },
     { title: t('billing.shared.status'), key: 'status', render: (_, p) => <StatusTag status={p.status} /> },
     {
       title: t('billing.shared.actions'),
       key: 'actions',
       align: 'end',
-      width: 110,
-      render: (_, p) => <Flex gap={6} justify="flex-end">{actions(p)}</Flex>,
+      width: 84,
+      render: (_, p) => tableActions(p),
     },
   ];
 
   const noResults = (
-    <Empty description={t('billing.history.noResults')} style={{ padding: '24px 0' }}>
+    <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('billing.history.noResults')} className="pay-history__empty">
       <Button onClick={reset}>{t('common.actions.reset')}</Button>
     </Empty>
   );
 
   let content;
   if (paymentsQuery.isPending) {
-    content = <Skeleton active paragraph={{ rows: 6 }} />;
+    content = <Skeleton active title={false} paragraph={{ rows: 5 }} className="pay-history__skeleton" />;
   } else if (paymentsQuery.isError) {
     content = <ErrorState error={paymentsQuery.error} onRetry={paymentsQuery.refetch} />;
   } else if (payments.length === 0) {
     content = (
       <Empty
-        image={<WalletOutlined style={{ fontSize: 56, color: 'var(--app-text-secondary)', opacity: 0.5 }} />}
+        className="pay-history__empty"
+        image={<span className="pay-history__empty-icon"><WalletOutlined /></span>}
+        styles={{ image: { height: 44, marginBottom: 8 } }}
         description={
-          <Flex vertical gap={4}>
-            <Typography.Text strong>{t('billing.history.empty')}</Typography.Text>
-            <Typography.Text type="secondary">{t('billing.history.emptyHint')}</Typography.Text>
+          <Flex vertical align="center" gap={2}>
+            <Typography.Text strong className="pay-history__empty-title">{t('billing.history.empty')}</Typography.Text>
+            <Typography.Text type="secondary" className="pay-history__empty-hint">{t('billing.history.emptyHint')}</Typography.Text>
           </Flex>
         }
-        style={{ padding: '32px 0' }}
       >
         <Button type="primary" onClick={() => navigate('/my-appointments')}>{t('billing.shared.myAppointments')}</Button>
       </Empty>
@@ -162,9 +211,11 @@ export default function PaymentHistoryPage() {
   } else if (isPhone) {
     content = filtered.length ? (
       <Flex vertical gap={12}>
-        {pageItems.map((p) => (
-          <PaymentMobileCard key={p.id} payment={p} variant="history" actions={actions(p)} />
-        ))}
+        <div className="pay-history__cards">
+          {pageItems.map((p) => (
+            <PaymentMobileCard key={p.id} payment={p} variant="history" actions={cardActions(p)} />
+          ))}
+        </div>
         {filtered.length > PAGE_SIZE && (
           <Flex justify="center">
             <Pagination simple current={currentPage} pageSize={PAGE_SIZE} total={filtered.length} onChange={setPage} />
@@ -177,16 +228,19 @@ export default function PaymentHistoryPage() {
   } else {
     content = (
       <Table
+        className="pay-history__table"
+        size="small"
         rowKey="id"
         columns={columns}
         dataSource={filtered}
-        scroll={{ x: 980 }}
+        scroll={{ x: 760 }}
         pagination={{
           current: currentPage,
           pageSize: PAGE_SIZE,
           onChange: setPage,
           hideOnSinglePage: true,
           showSizeChanger: false,
+          size: 'small',
         }}
         locale={{ emptyText: noResults }}
       />
@@ -206,21 +260,20 @@ export default function PaymentHistoryPage() {
         }
       />
 
-      <Card className="surface-card">
-        <Row gutter={[12, 12]} align="middle" style={{ marginBottom: 16 }}>
-          <Col xs={24} md={12} lg={10}>
+      <ConfigProvider theme={COMPACT_THEME}>
+        <Card className="surface-card pay-history">
+          <div className={`pay-history__toolbar${isPhone ? ' is-compact' : ''}`}>
             <Input
               allowClear
+              className="pay-history__search"
               prefix={<SearchOutlined />}
               placeholder={t('billing.history.searchPlaceholder')}
               aria-label={t('billing.history.searchLabel')}
               value={search}
               onChange={(e) => onSearch(e.target.value)}
             />
-          </Col>
-          <Col xs={14} md={7} lg={5}>
             <Select
-              style={{ width: '100%' }}
+              className="pay-history__status"
               value={status}
               aria-label={t('billing.history.statusLabel')}
               onChange={(v) => {
@@ -233,28 +286,29 @@ export default function PaymentHistoryPage() {
                 { value: 'refunded', label: t('common.status.REFUNDED') },
               ]}
             />
-          </Col>
-          <Col xs={10} md={5} lg={3}>
-            <Button block onClick={reset} disabled={!isFiltered}>{t('common.actions.reset')}</Button>
-          </Col>
-          {payments.length > 0 && (
-            <Col xs={24} lg={6} style={{ textAlign: 'end' }}>
-              <Typography.Text type="secondary">
-                {t('billing.history.summary', { count: filtered.length, total: formatCurrency(totalShown) })}
-              </Typography.Text>
-            </Col>
-          )}
-        </Row>
-        {content}
-      </Card>
+            <Button onClick={reset} disabled={!isFiltered}>{t('common.actions.reset')}</Button>
+          </div>
 
-      <InvoicePreviewModal
-        open={previewOpen}
-        payment={preview}
-        onClose={() => setPreviewOpen(false)}
-        onView={viewInvoice}
-        onDownload={downloadInvoice}
-      />
+          {payments.length > 0 && (
+            <div className="pay-history__meta" aria-live="polite">
+              <span className="pay-history__count">
+                <FileTextOutlined aria-hidden="true" />
+                {t('billing.history.summary', { count: filtered.length, total: formatCurrency(totalShown) })}
+              </span>
+            </div>
+          )}
+
+          {content}
+        </Card>
+
+        <InvoicePreviewModal
+          open={previewOpen}
+          payment={preview}
+          onClose={() => setPreviewOpen(false)}
+          onView={viewInvoice}
+          onDownload={downloadInvoice}
+        />
+      </ConfigProvider>
     </>
   );
 }

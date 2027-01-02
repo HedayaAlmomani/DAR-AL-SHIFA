@@ -14,6 +14,7 @@ import { invoiceNumber, isNoShow, paymentTotal, personFromName, statusKey } from
 import { AppointmentStatusTag, NoShowNotice } from './NoShowFlag';
 import { usePatientFormat } from './usePatientFormat';
 import './patient.css';
+import './history.css';
 
 // Booked -> Confirmed -> Completed, with the step where a visit was cancelled or missed (No-Show) in red.
 function timelineItems(status, t) {
@@ -42,6 +43,7 @@ function Section({ icon, title, children }) {
 
 // Full details of a past appointment plus its payment (GET /payments/appointment/:id): paid at the
 // clinic (cash or card) or, for older visits, online by card. A missed visit carries the red No-Show flag.
+// Reasons and notes are typed text, often English: <bdi> keeps their own direction on the Arabic page.
 export default function AppointmentDetailsModal({ open, appointment, onClose }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -63,9 +65,10 @@ export default function AppointmentDetailsModal({ open, appointment, onClose }) 
     <Modal
       open={open}
       onCancel={onClose}
-      width={600}
+      width={560}
       centered
       destroyOnHidden
+      className="history-details"
       title={t('patient.history.details')}
       footer={
         <Flex justify="flex-end" gap={8} wrap>
@@ -83,25 +86,27 @@ export default function AppointmentDetailsModal({ open, appointment, onClose }) 
     >
       {appointment && (
         <div style={{ paddingTop: 4 }}>
-          <Flex align="center" gap={14} className="info-box info-box--primary" style={{ marginBottom: 20 }}>
-            <DoctorAvatar person={personFromName(appointment.doctorName)} src={appointment.profilePhoto} size={56} />
-            <Flex vertical gap={2} style={{ minWidth: 0 }}>
-              <Typography.Text strong style={{ fontSize: 16 }}>{appointment.doctorName}</Typography.Text>
-              <Typography.Text type="secondary" style={{ fontSize: 13 }}>{appointment.specialisation}</Typography.Text>
-              <div><AppointmentStatusTag appointment={appointment} /></div>
-            </Flex>
+          <Flex align="center" gap={12} className="info-box info-box--primary history-details__head">
+            <DoctorAvatar person={personFromName(appointment.doctorName)} src={appointment.profilePhoto} size={44} />
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <span className="history__name">{appointment.doctorName}</span>
+              <span className="history__sub">{appointment.specialisation}</span>
+            </div>
+            <AppointmentStatusTag appointment={appointment} style={{ marginInlineEnd: 0 }} />
           </Flex>
 
-          {noShow && <NoShowNotice style={{ marginBottom: 20 }} />}
+          {noShow && <NoShowNotice className="history-details__notice" />}
 
           <Section icon={<ClockCircleOutlined />} title={t('patient.history.visitDetails')}>
             <Descriptions
               column={1}
               size="small"
+              colon={false}
+              className="history-details__list"
               items={[
                 { key: 'date', label: t('patient.common.date'), children: f.day(appointment.date, 'dddd, D MMMM YYYY') },
                 { key: 'time', label: t('patient.common.time'), children: <span dir="ltr">{formatTime(appointment.time)}</span> },
-                ...(appointment.reason ? [{ key: 'reason', label: t('patient.common.reason'), children: appointment.reason }] : []),
+                ...(appointment.reason ? [{ key: 'reason', label: t('patient.common.reason'), children: <bdi>{appointment.reason}</bdi> }] : []),
               ]}
             />
             {appointment.rejectionReason && (
@@ -110,7 +115,7 @@ export default function AppointmentDetailsModal({ open, appointment, onClose }) 
                 showIcon
                 style={{ marginTop: 8 }}
                 title={t('patient.appointments.noteFromDoctor')}
-                description={appointment.rejectionReason}
+                description={<bdi>{appointment.rejectionReason}</bdi>}
               />
             )}
           </Section>
@@ -121,7 +126,7 @@ export default function AppointmentDetailsModal({ open, appointment, onClose }) 
 
           <Section icon={<FileTextOutlined />} title={t('patient.history.doctorNotes')}>
             {appointment.notes ? (
-              <div className="notes-box">{appointment.notes}</div>
+              <div className="notes-box"><bdi>{appointment.notes}</bdi></div>
             ) : (
               <Typography.Text type="secondary" italic>{t('patient.history.noNotes')}</Typography.Text>
             )}
@@ -134,11 +139,13 @@ export default function AppointmentDetailsModal({ open, appointment, onClose }) 
               <Descriptions
                 column={1}
                 size="small"
+                colon={false}
+                className="history-details__list"
                 items={[
                   {
                     key: 'amount',
                     label: t('patient.history.amountPaid'),
-                    children: <Typography.Text strong className="text-ltr">{formatCurrency(paymentTotal(payment))}</Typography.Text>,
+                    children: <Typography.Text strong>{formatCurrency(paymentTotal(payment))}</Typography.Text>,
                   },
                   {
                     key: 'method',

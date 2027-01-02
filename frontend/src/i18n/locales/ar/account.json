@@ -5,6 +5,8 @@
     "loadError": "تعذّر تحميل الملف الشخصي.",
     "edit": "تعديل",
     "memberSince": "عضو منذ {{date}}",
+    "memberSinceLabel": "عضو منذ",
+    "account": "الحساب",
     "patientBadge": "حساب مريض",
     "personalInfo": "المعلومات الشخصية",
     "personalInfoHint": "البيانات التي يستخدمها أطباؤك والعيادة للتواصل معك.",

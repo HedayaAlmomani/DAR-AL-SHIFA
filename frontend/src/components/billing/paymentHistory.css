@@ -1,0 +1,123 @@
+/* Payment history (/payment-history), compact like the redesigned appointment history and doctor pages.
+   Every colour comes from the Settings theme (--app-*); a payment method's --tone is set by the page to the
+   primary or secondary colour. The shared billing pieces (phone card, detail panel) are tightened here from
+   the outside and only inside .pay-history, so the billing page keeps its own look. */
+
+.pay-history > .ant-card-body { padding: 14px 16px 16px; }
+
+/* ---------- Filters: one row on wide screens, a tidy grid on phones ---------- */
+.pay-history__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pay-history__toolbar .pay-history__search { flex: 1 1 220px; min-width: 200px; max-width: 440px; }
+.pay-history__toolbar .pay-history__status { width: 170px; }
+.pay-history__toolbar.is-compact { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pay-history__toolbar.is-compact .pay-history__search { grid-column: 1 / -1; min-width: 0; max-width: none; }
+.pay-history__toolbar.is-compact .pay-history__status { width: 100%; }
+
+.pay-history__meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px;
+  margin: 12px 0 10px; font-size: 12px; color: var(--app-text-secondary);
+}
+.pay-history__count { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+
+/* ---------- Loading, empty and error states ---------- */
+.pay-history__skeleton { margin-top: 14px; }
+.pay-history__empty.ant-empty { margin: 20px 0; }
+.pay-history__empty-icon {
+  width: 44px; height: 44px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 20px; color: var(--app-primary); background: color-mix(in srgb, var(--app-primary) 10%, transparent);
+}
+.pay-history__empty-title.ant-typography { font-size: 14px; }
+.pay-history__empty-hint.ant-typography { max-width: 360px; font-size: 12.5px; }
+.pay-history .ant-result { padding: 24px 12px 12px; }
+.pay-history .ant-result .ant-result-icon { margin-bottom: 12px; }
+.pay-history .ant-result .ant-result-icon > .anticon { font-size: 44px; }
+.pay-history .ant-result .ant-result-title { font-size: 16px; line-height: 1.4; }
+.pay-history .ant-result .ant-result-subtitle { font-size: 13px; }
+.pay-history .ant-result .ant-result-extra { margin-top: 14px; }
+
+/* ---------- Table ---------- */
+.pay-history__table .ant-table { background: transparent; }
+/* An outline, not a border: antd sizes the empty row from the border box, so a border caused a 2px sideways scroll. */
+.pay-history__table .ant-table-container { outline: 1px solid var(--app-border); outline-offset: -1px; border-radius: 12px; overflow: hidden; }
+.pay-history__table .ant-table-thead > tr > th {
+  font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--app-text-secondary);
+  background: color-mix(in srgb, var(--app-text) 3%, transparent); padding-block: 8px;
+}
+.pay-history__table .ant-table-thead > tr > th::before { display: none; }
+.pay-history__table .ant-table-tbody > tr > td { padding-block: 9px; vertical-align: middle; }
+.pay-history__table .ant-table-tbody > tr:last-child > td { border-bottom: 0; }
+.pay-history__table .ant-table-tbody > tr.ant-table-row:hover > td { background: color-mix(in srgb, var(--app-primary) 4%, transparent); }
+.pay-history__table .ant-pagination { margin: 12px 0 0; }
+.pay-history__table .ant-tag { margin: 0; font-size: 11.5px; }
+/* Letter-spacing breaks the joined letters of Arabic script. */
+[dir='rtl'] .pay-history__table .ant-table-thead > tr > th { letter-spacing: 0; }
+
+/* ---------- Cells ---------- */
+.pay-history__invoice.ant-btn { height: auto; padding: 0; font-size: 13px; font-weight: 600; }
+.pay-history__name { display: block; font-size: 13px; font-weight: 600; }
+.pay-history__sub { display: block; font-size: 12px; color: var(--app-text-secondary); }
+.pay-history__when { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pay-history__date { display: block; font-size: 13px; }
+.pay-history__method { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; }
+.pay-history__method-icon {
+  flex: none; width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 15px; color: var(--tone, var(--app-primary));
+  background: color-mix(in srgb, var(--tone, var(--app-primary)) 12%, transparent);
+}
+.pay-history__amount { font-size: 13px; font-weight: 600; }
+
+/* ---------- Phone cards (the shared PaymentMobileCard, tightened on this page) ----------
+   One column on phones; two side by side from about 576px (landscape phones, small tablets). */
+.pay-history__cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px; }
+.pay-history .billing-mobile-card.ant-card { border-radius: 12px; box-shadow: none; }
+.pay-history .billing-mobile-card .ant-card-body { height: 100%; padding: 12px; }
+/* The card spaces its rows with an inline gap; tighten it, and keep the actions at the bottom
+   when two cards share a row. */
+.pay-history .billing-mobile-card .ant-card-body > .ant-flex { height: 100%; gap: 10px !important; }
+.pay-history .billing-mobile-card .ant-card-body > .ant-flex > :last-child { margin-top: auto; }
+.pay-history .billing-mobile-card .billing-invoice-no { font-size: 13px; }
+.pay-history .billing-mobile-card .ant-tag { margin: 0; font-size: 11.5px; }
+.pay-history .billing-detail-panel { padding: 8px 10px; gap: 6px; border-radius: 10px; font-size: 12.5px; }
+/* Two equal buttons side by side when both labels fit; on the narrowest phones they stack. */
+.pay-history__card-actions { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+.pay-history__card-actions > .ant-btn { flex: 1 1 0; min-width: max-content; height: 40px; }
+
+/* ---------- Invoice quick view (the dialog renders outside the page, so it has its own scope) ---------- */
+.pay-history-preview__head {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 10px; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--app-primary) 25%, transparent);
+  background: color-mix(in srgb, var(--app-primary) 7%, transparent);
+}
+.pay-history-preview__icon {
+  flex: none; width: 38px; height: 38px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 17px; color: var(--app-primary); background: color-mix(in srgb, var(--app-primary) 14%, transparent);
+}
+.pay-history-preview__id { flex: 1; min-width: 0; }
+.pay-history-preview__label { display: block; font-size: 11.5px; color: var(--app-text-secondary); }
+.pay-history-preview__invoice { font-size: 15px; color: var(--app-primary); }
+.pay-history-preview__head .ant-tag { margin: 0; font-size: 11.5px; }
+
+.pay-history-preview__list .ant-descriptions-item { padding-block: 7px !important; }
+.pay-history-preview__list .ant-descriptions-row + .ant-descriptions-row > .ant-descriptions-item {
+  border-top: 1px solid var(--app-border);
+}
+.pay-history-preview__list .ant-descriptions-item-container { justify-content: space-between; gap: 12px; }
+.pay-history-preview__list .ant-descriptions-item-label { color: var(--app-text-secondary); flex-shrink: 0; font-size: 13px; }
+.pay-history-preview__list .ant-descriptions-item-content {
+  flex: 0 1 auto !important; min-width: 0; justify-content: flex-end; text-align: end;
+  font-size: 13px; font-weight: 600; overflow-wrap: anywhere;
+}
+.pay-history-preview__total {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  margin-top: 4px; padding-top: 10px; border-top: 1px dashed var(--app-border); font-size: 13px; font-weight: 600;
+}
+.pay-history-preview__total .billing-amount { font-size: 18px; font-weight: 700; color: var(--app-primary); }
+
+/* ---------- Phones ---------- */
+@media (max-width: 575px) {
+  .pay-history > .ant-card-body { padding: 12px; }
+  /* Dialog buttons as an even grid: the main action on its own row first, then Close and View invoice. */
+  .pay-history-preview .pay-history-preview__footer { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pay-history-preview .pay-history-preview__footer > .ant-btn { height: 40px; }
+  .pay-history-preview .pay-history-preview__footer > .pay-history-preview__primary { grid-column: 1 / -1; order: -1; }
+}

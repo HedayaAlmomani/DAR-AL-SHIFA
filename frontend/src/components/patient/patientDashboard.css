@@ -1,0 +1,128 @@
+/* Patient dashboard. It shares the doctor dashboard's banner, cards, legend and charts (doctorDashboard.css);
+   these rules add the patient-only parts. Every colour comes from the theme (Settings). */
+
+.pdash__row { margin-bottom: 12px; }
+.pdash__lead { display: block; margin-top: 4px; font-size: 12.5px; max-width: 620px; }
+
+/* Alerts as compact as the cards around them. */
+.pdash .dash__alert.ant-alert { padding: 10px 14px; align-items: center; }
+.pdash .dash__alert .ant-alert-icon { font-size: 18px; margin-inline-end: 10px; }
+.pdash .dash__alert .ant-alert-title { font-size: 13.5px; margin-bottom: 0; }
+.pdash .dash__alert .ant-alert-description { font-size: 12.5px; }
+
+/* The visits chart grows with the card beside it (the next appointment), so it leaves no empty space. */
+.pdash__trend > .ant-card-body { display: flex; flex-direction: column; }
+.pdash__trend > .ant-card-body > div { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.pdash__trend .dchart { flex: 1; grid-template-rows: minmax(var(--dchart-h), 1fr) auto; }
+
+/* ---------- Shared bits ---------- */
+.pdash__who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pdash__who-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
+.pdash__name { font-size: 13px; font-weight: 600; color: var(--app-text); }
+.pdash__sub { font-size: 12px; color: var(--app-text-secondary); }
+.pdash__chip {
+  display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  color: var(--app-primary); background: color-mix(in srgb, var(--app-primary) 12%, transparent);
+}
+.pdash .ant-tag { margin-inline-end: 0; }
+.pdash__due-total { font-size: 13px; font-weight: 700; color: var(--app-text); }
+.pdash__smile { font-size: 30px; color: var(--ant-color-success, #52c41a); }
+
+/* ---------- Next appointment ---------- */
+.pdash-next { display: flex; flex-direction: column; gap: 10px; }
+.pdash-next__main {
+  display: flex; gap: 12px; align-items: stretch; padding: 10px; border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--app-primary) 20%, transparent);
+  background: color-mix(in srgb, var(--app-primary) 5%, transparent);
+}
+.pdash-next .pdash-next__main .date-tile { min-width: 64px; padding: 8px 10px; border-radius: 12px; }
+.pdash-next .pdash-next__main .date-tile__day { font-size: 26px; }
+.pdash-next__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+.pdash-next__meta { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; }
+.pdash-next__pay {
+  display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px;
+  font-size: 12px; color: var(--app-text-secondary); background: var(--app-bg-layout);
+}
+
+/* The one or two visits after the next one. */
+.pdash-later .dash__subhead { margin: 2px 0 6px; }
+.pdash-later__list,
+.pdash-team,
+.pdash-activity { list-style: none; margin: 0; padding: 0; }
+.pdash-later__list { display: grid; gap: 6px; }
+.pdash-later__row {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  padding: 6px 8px; border: 1px solid var(--app-border); border-radius: 10px;
+}
+.pdash-later .date-tile { min-width: 40px; padding: 3px 6px; border-radius: 8px; }
+.pdash-later .date-tile__month { font-size: 10px; }
+.pdash-later .date-tile__day { font-size: 15px; line-height: 1.2; }
+.pdash-later .date-tile__weekday { display: none; }
+
+/* ---------- Your doctors ---------- */
+.pdash-team { display: grid; gap: 6px; }
+.pdash-team__row {
+  width: 100%; display: grid; grid-template-columns: 32px minmax(0, 1fr) 10px; align-items: center; gap: 10px;
+  padding: 7px 8px; border: 1px solid var(--app-border); border-radius: 10px; background: transparent;
+  color: var(--app-text); font: inherit; text-align: start;
+}
+div.pdash-team__row { grid-template-columns: 32px minmax(0, 1fr); }
+button.pdash-team__row { cursor: pointer; transition: background 0.15s; }
+button.pdash-team__row:hover { background: var(--app-bg-layout); }
+button.pdash-team__row:focus-visible { outline: 2px solid var(--app-primary); outline-offset: 1px; }
+.pdash-team__main { min-width: 0; display: grid; gap: 3px; }
+.pdash-team__top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.pdash-team__visits { font-size: 11.5px; font-weight: 600; white-space: nowrap; color: var(--app-text-secondary); }
+/* Share of visits against the most-visited doctor: primary fill on a lighter step of the same colour. */
+.pdash-team__bar {
+  display: block; height: 4px; border-radius: 999px; overflow: hidden;
+  background: color-mix(in srgb, var(--app-primary) 14%, transparent);
+}
+.pdash-team__bar > span { display: block; height: 100%; border-radius: inherit; background: var(--app-primary); }
+.pdash-team__chevron { font-size: 10px; color: var(--app-text-secondary); }
+[dir='rtl'] .pdash-team__chevron { transform: scaleX(-1); }
+
+/* ---------- Recent activity ---------- */
+.pdash-activity__row {
+  display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: start; gap: 10px; padding: 8px 0;
+}
+.pdash-activity__row:first-child { padding-top: 0; }
+.pdash-activity__row:last-child { padding-bottom: 0; }
+.pdash-activity__row + .pdash-activity__row { border-top: 1px solid var(--app-border); }
+.pdash-activity__icon {
+  width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 14px; color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent);
+}
+.pdash-activity__main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pdash-activity__title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pdash-activity__title .ant-tag { font-size: 11px; line-height: 18px; padding-inline: 6px; }
+.pdash-activity__reason { font-size: 12px; color: var(--app-text-secondary); }
+.pdash-activity__amount { padding-top: 5px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--app-text); }
+
+/* ---------- Quick actions and visits due, tightened ---------- */
+/* One column beside the other cards; two or three when the card spans the full width. */
+.pdash .quick-actions { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.pdash .quick-action.ant-btn { min-height: 36px; padding-block: 6px; font-size: 12.5px; }
+.pdash .due-list,
+.pdash-due-modal .due-list { gap: 6px; }
+.pdash .due-item,
+.pdash-due-modal .due-item { padding: 8px 10px; border-radius: 10px; }
+.pdash .due-item__main,
+.pdash-due-modal .due-item__main { gap: 3px; }
+.pdash .due-item .ant-tag,
+.pdash-due-modal .due-item .ant-tag { font-size: 11px; line-height: 18px; padding-inline: 6px; }
+
+@media (max-width: 575px) {
+  .pdash-activity__row { grid-template-columns: 28px minmax(0, 1fr); }
+  .pdash-activity__amount { grid-column: 2; padding-top: 0; }
+  .pdash-activity__title { flex-wrap: wrap; row-gap: 2px; }
+}
+
+/* Phones: two figure tiles per row, the icon above the figure. */
+@media (max-width: 575px) {
+  .pdash .stat-card .ant-card-body { padding: 10px 12px; }
+  .pdash .stat-card .ant-flex { flex-direction: column; align-items: flex-start !important; gap: 8px !important; }
+  .pdash .stat-card__icon { width: 32px; height: 32px; font-size: 15px; }
+  .pdash .stat-card__value { font-size: 18px; }
+}

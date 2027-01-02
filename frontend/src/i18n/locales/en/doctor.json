@@ -114,6 +114,8 @@
     "loadError": "Failed to load profile",
     "publicInfo": "Public information",
     "publicInfoHint": "Patients see these details on your profile.",
+    "editTitle": "Edit public information",
+    "notProvided": "Not provided",
     "liveChip": "Live, visible to patients",
     "banners": {
       "accountPending": "Your account is pending admin approval. You can set up your profile once approved.",
@@ -185,7 +187,10 @@
     "mismatch": "The passwords do not match",
     "submit": "Update password",
     "success": "Password changed successfully. Please log in again.",
-    "failed": "Could not change your password. Please try again."
+    "failed": "Could not change your password. Please try again.",
+    "cardTitle": "Password & security",
+    "cardText": "Change the password you use to log in to Dar Al Shifa.",
+    "button": "Change password"
   },
   "availability": {
     "title": "My Availability",

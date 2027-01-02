@@ -42,13 +42,37 @@ const renderPage = (doctor = baseDoctor) => {
 
 const empty = { ...baseDoctor, profileStatus: 'NOT_SUBMITTED', bio: '', qualifications: '', experience: '', specialisation: '', consultationFee: null };
 
+// The details show read-only first; Edit opens the form.
+const openEditor = async () => {
+  fireEvent.click((await screen.findAllByRole('button', { name: /Edit/ }))[0]);
+  return screen.findByText('Edit public information');
+};
+
 describe('DoctorProfilePage', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('renders the doctor profile and fills the form', async () => {
+  it('shows the public information read-only until Edit is pressed', async () => {
     renderPage();
     expect(await screen.findByText('Dr. Kaveesha Ekanayake')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Profile' })).toBeInTheDocument();
+    expect(screen.getByText('Public information')).toBeInTheDocument();
+    expect(screen.getByText('Experienced cardiologist')).toBeInTheDocument();
+    expect(screen.getByText('MBBS, MD Cardiology')).toBeInTheDocument();
+    expect(screen.getAllByText('10 years').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Rs. 2,500').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Cardiology').length).toBeGreaterThan(0);
+    expect(screen.queryByLabelText('Bio')).toBeNull();
+    expect(screen.queryByText('Change Photo')).toBeNull();
+  });
+
+  it('shows "Not provided" for empty public fields', async () => {
+    renderPage(empty);
+    expect((await screen.findAllByText('Not provided')).length).toBe(5);
+  });
+
+  it('opens the form filled with the current details', async () => {
+    renderPage();
+    await openEditor();
     expect(screen.getByLabelText('Bio')).toHaveValue('Experienced cardiologist');
     expect(screen.getByLabelText('Qualifications')).toHaveValue('MBBS, MD Cardiology');
     expect(screen.getByLabelText('Experience (years)')).toHaveValue('10 years');
@@ -77,23 +101,25 @@ describe('DoctorProfilePage', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('locks the form while the account is pending or the profile is under review', async () => {
+  it('locks editing while the account is pending', async () => {
     renderPage({ ...baseDoctor, status: 'PENDING', profileStatus: 'NOT_SUBMITTED' });
-    expect(await screen.findByLabelText('Bio')).toBeDisabled();
+    expect(await screen.findByText('Experienced cardiologist')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Edit/ })).toBeDisabled();
     expect(screen.queryByText('Change Photo')).toBeNull();
-    expect(screen.queryByRole('button', { name: /Discard Changes/ })).toBeNull();
-    expect(screen.getByRole('button', { name: /Submit for Review/ })).toBeDisabled();
+    expect(screen.queryByLabelText('Bio')).toBeNull();
   });
 
-  it('locks the form when the profile is under review', async () => {
+  it('locks editing when the profile is under review', async () => {
     renderPage({ ...baseDoctor, profileStatus: 'PENDING_REVIEW' });
-    expect(await screen.findByLabelText('Bio')).toBeDisabled();
-    expect(screen.getByLabelText('Qualifications')).toBeDisabled();
+    expect(await screen.findByText('Experienced cardiologist')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Edit/ })).toBeDisabled();
+    expect(screen.queryByLabelText('Qualifications')).toBeNull();
   });
 
   it('validates required fields and does not submit', async () => {
     renderPage(empty);
-    fireEvent.click(await screen.findByRole('button', { name: /Submit for Review/ }));
+    await openEditor();
+    fireEvent.click(screen.getByRole('button', { name: /Submit for Review/ }));
     expect(await screen.findByText('Bio is required')).toBeInTheDocument();
     expect(screen.getByText('Qualifications are required')).toBeInTheDocument();
     expect(screen.getByText('Experience is required')).toBeInTheDocument();
@@ -108,8 +134,9 @@ describe('DoctorProfilePage', () => {
     const updated = { ...doctor, bio: 'New bio', profileStatus: 'PENDING_REVIEW', updatedAt: '2026-03-18T00:00:00.000Z' };
     doctorPortalApi.updateProfile.mockResolvedValue({ success: true, message: 'Profile submitted for review successfully.', doctor: updated });
     renderPage(doctor);
+    await openEditor();
 
-    fireEvent.change(await screen.findByLabelText('Bio'), { target: { value: 'New bio' } });
+    fireEvent.change(screen.getByLabelText('Bio'), { target: { value: 'New bio' } });
     doctorPortalApi.profile.mockResolvedValue({ success: true, doctor: updated });
     fireEvent.click(screen.getByRole('button', { name: /Submit for Review/ }));
 
@@ -125,6 +152,9 @@ describe('DoctorProfilePage', () => {
     );
     expect(await screen.findByText(/Profile submitted for review/)).toBeInTheDocument();
     expect(await screen.findByText(/Your profile is under review by admin/)).toBeInTheDocument();
+    // Back to the read-only view, showing the saved details.
+    expect(await screen.findByText('New bio')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Bio')).toBeNull();
     expect(JSON.parse(localStorage.getItem('user'))).toMatchObject({ firstName: 'Kaveesha', specialisation: 'Cardiology' });
   });
 
@@ -132,7 +162,8 @@ describe('DoctorProfilePage', () => {
     specialtiesApi.list.mockResolvedValueOnce({ success: true, specialties: [...TEST_SPECIALTIES, { id: 16, name: 'Endocrinology', nameAr: 'الغدد الصماء', doctorCount: 0 }] });
     doctorPortalApi.updateProfile.mockResolvedValue({ success: true, doctor: { ...baseDoctor, specialisation: 'Endocrinology' } });
     renderPage();
-    const select = await screen.findByLabelText('Specialization');
+    await openEditor();
+    const select = screen.getByLabelText('Specialization');
     fireEvent.mouseDown(select);
     fireEvent.change(select, { target: { value: 'Endo' } });
     fireEvent.click(await screen.findByTitle('Endocrinology'));
@@ -142,7 +173,9 @@ describe('DoctorProfilePage', () => {
 
   it('keeps a speciality that is no longer in the list selectable', async () => {
     renderPage({ ...baseDoctor, specialisation: 'Sports Medicine' });
-    expect((await screen.findAllByText('Sports Medicine')).length).toBeGreaterThan(0);
+    expect(await screen.findByText('Sports Medicine')).toBeInTheDocument();
+    await openEditor();
+    expect(document.querySelector('.ant-select-content')).toHaveTextContent('Sports Medicine');
   });
 
   it('saves an already approved profile without sending it back to review', async () => {
@@ -151,31 +184,40 @@ describe('DoctorProfilePage', () => {
       doctor: { ...baseDoctor, updatedAt: '2026-03-19T00:00:00.000Z' },
     });
     renderPage();
-    fireEvent.click(await screen.findByRole('button', { name: /Save Changes/ }));
+    await openEditor();
+    fireEvent.click(screen.getByRole('button', { name: /Save Changes/ }));
     expect(await screen.findByText(/Your changes are live/)).toBeInTheDocument();
   });
 
   it('shows the server error when saving fails', async () => {
     doctorPortalApi.updateProfile.mockRejectedValue({ response: { data: { message: 'Failed to update profile. Please try again.' } } });
     renderPage({ ...baseDoctor, profileStatus: 'NOT_SUBMITTED' });
-    fireEvent.click(await screen.findByRole('button', { name: /Submit for Review/ }));
+    await openEditor();
+    fireEvent.click(screen.getByRole('button', { name: /Submit for Review/ }));
     expect(await screen.findByText('Failed to update profile. Please try again.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Bio')).toBeInTheDocument();
   });
 
-  it('discards changes and clears validation errors', async () => {
+  it('cancel discards the changes and clears validation errors', async () => {
     renderPage({ ...baseDoctor, profileStatus: 'NOT_SUBMITTED' });
-    const bio = await screen.findByLabelText('Bio');
-    fireEvent.change(bio, { target: { value: '' } });
+    await openEditor();
+    fireEvent.change(screen.getByLabelText('Bio'), { target: { value: '' } });
     expect(await screen.findByText('Bio is required')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Discard Changes/ }));
-    await waitFor(() => expect(screen.getByLabelText('Bio')).toHaveValue('Experienced cardiologist'));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByText('Experienced cardiologist')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Bio')).toBeNull();
     expect(screen.queryByText('Bio is required')).toBeNull();
+
+    await openEditor();
+    expect(screen.getByLabelText('Bio')).toHaveValue('Experienced cardiologist');
+    expect(doctorPortalApi.updateProfile).not.toHaveBeenCalled();
   });
 
   it('changes the photo through the photo modal and sends it with the profile', async () => {
     doctorPortalApi.updateProfile.mockResolvedValue({ success: true, doctor: { ...baseDoctor, profileStatus: 'PENDING_REVIEW' } });
     renderPage({ ...baseDoctor, profileStatus: 'NOT_SUBMITTED' });
-    fireEvent.click(await screen.findByText('Change Photo'));
+    await openEditor();
+    fireEvent.click(screen.getByText('Change Photo'));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('Update Profile Photo')).toBeInTheDocument();
 
@@ -201,22 +243,42 @@ describe('DoctorProfilePage', () => {
     expect(await screen.findByText('Failed to load profile')).toBeInTheDocument();
   });
 
-  it('changes the password and signs the doctor out', async () => {
+  it('changes the password in its dialog and signs the doctor out', async () => {
     doctorPortalApi.changePassword.mockResolvedValue({ success: true, message: 'Password changed successfully. Please log in again.' });
     renderPage();
-    fireEvent.change(await screen.findByLabelText('Current password'), { target: { value: 'Doctor@1234' } });
-    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'NewPass@123' } });
-    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'Different1' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Update password' }));
-    expect(await screen.findByText('The passwords do not match')).toBeInTheDocument();
+    expect(await screen.findByText('Password & security')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Current password')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Change password/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/signed out on every device/)).toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText('Current password'), { target: { value: 'Doctor@1234' } });
+    fireEvent.change(within(dialog).getByLabelText('New password'), { target: { value: 'short' } });
+    fireEvent.change(within(dialog).getByLabelText('Confirm new password'), { target: { value: 'Different1' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Update password' }));
+    expect(await within(dialog).findByText('New password must be at least 8 characters')).toBeInTheDocument();
+    expect(await within(dialog).findByText('The passwords do not match')).toBeInTheDocument();
     expect(doctorPortalApi.changePassword).not.toHaveBeenCalled();
 
-    fireEvent.change(screen.getByLabelText('Confirm new password'), { target: { value: 'NewPass@123' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Update password' }));
+    fireEvent.change(within(dialog).getByLabelText('New password'), { target: { value: 'NewPass@123' } });
+    fireEvent.change(within(dialog).getByLabelText('Confirm new password'), { target: { value: 'NewPass@123' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Update password' }));
     await waitFor(() =>
       expect(doctorPortalApi.changePassword).toHaveBeenCalledWith({ currentPassword: 'Doctor@1234', newPassword: 'NewPass@123' })
     );
     expect(await screen.findByTestId('navigated-away')).toBeInTheDocument();
     expect(localStorage.getItem('token')).toBeNull();
+  });
+
+  it('shows the server error in the password dialog and keeps the doctor signed in', async () => {
+    doctorPortalApi.changePassword.mockRejectedValue({ response: { data: { message: 'Current password is incorrect' } } });
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Change password/ }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Current password'), { target: { value: 'wrong' } });
+    fireEvent.change(within(dialog).getByLabelText('New password'), { target: { value: 'NewPass@123' } });
+    fireEvent.change(within(dialog).getByLabelText('Confirm new password'), { target: { value: 'NewPass@123' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Update password' }));
+    expect(await within(dialog).findByText('Current password is incorrect')).toBeInTheDocument();
+    expect(localStorage.getItem('token')).toBe('test-token');
   });
 });

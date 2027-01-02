@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Alert, Button, Card, Col, DatePicker, Empty, Flex, Grid, Input, Pagination, Row, Select, Skeleton, Table, Typography } from 'antd';
-import { CalendarOutlined, ClockCircleOutlined, HistoryOutlined, SearchOutlined, WarningFilled } from '@ant-design/icons';
+import {
+  Alert, Button, Card, ConfigProvider, DatePicker, Empty, Flex, Grid, Input, Pagination, Select, Skeleton, Table,
+} from 'antd';
+import { CalendarOutlined, ClockCircleOutlined, HistoryOutlined, RightOutlined, SearchOutlined, WarningFilled } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import DoctorAvatar from '../../components/common/DoctorAvatar';
@@ -17,7 +19,9 @@ import { usePatientFormat } from '../../components/patient/usePatientFormat';
 import { patientApi, patientKeys } from '../../services/patient';
 import { formatTime } from '../../utils/format';
 import { toLocalDateStr } from '../../utils/booking';
+import { COMPACT_THEME } from '../../theme/compactTheme';
 import '../../components/patient/patient.css';
+import '../../components/patient/history.css';
 
 const PAGE_SIZE = 5;
 const selectAppointments = (data) => (Array.isArray(data?.appointments) ? data.appointments : []);
@@ -82,7 +86,7 @@ export default function AppointmentHistoryPage() {
   const openDetail = (appointment) => setDetail({ open: true, appointment });
 
   const emptyState = (
-    <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('patient.history.empty')}>
+    <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('patient.history.empty')} className="history__empty">
       {hasFilters && <Button onClick={resetFilters}>{t('patient.history.clearFilters')}</Button>}
     </Empty>
   );
@@ -92,17 +96,21 @@ export default function AppointmentHistoryPage() {
       title: t('patient.common.doctor'),
       key: 'doctor',
       render: (_, a) => (
-        <Flex align="center" gap={12} style={{ minWidth: 0 }}>
-          <DoctorAvatar person={personFromName(a.doctorName)} src={a.profilePhoto} size={36} />
-          <Flex vertical style={{ minWidth: 0 }}>
-            <Typography.Text strong>{a.doctorName}</Typography.Text>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>{a.specialisation}</Typography.Text>
-          </Flex>
-        </Flex>
+        <div className="history__doctor">
+          <DoctorAvatar person={personFromName(a.doctorName)} src={a.profilePhoto} size={30} />
+          <div style={{ minWidth: 0 }}>
+            <span className="history__name">{a.doctorName}</span>
+            <span className="history__sub">{a.specialisation}</span>
+          </div>
+        </div>
       ),
     },
-    { title: t('patient.common.date'), key: 'date', render: (_, a) => f.day(a.date, 'D MMM YYYY') },
-    { title: t('patient.common.time'), key: 'time', render: (_, a) => <span dir="ltr">{formatTime(a.time)}</span> },
+    { title: t('patient.common.date'), key: 'date', render: (_, a) => <span className="history__cell">{f.day(a.date, 'D MMM YYYY')}</span> },
+    {
+      title: t('patient.common.time'),
+      key: 'time',
+      render: (_, a) => <span className="history__cell" dir="ltr">{formatTime(a.time)}</span>,
+    },
     { title: t('patient.common.status'), key: 'status', render: (_, a) => <AppointmentStatusTag appointment={a} /> },
     {
       title: <span className="patient-sr-only">{t('patient.history.view')}</span>,
@@ -111,6 +119,7 @@ export default function AppointmentHistoryPage() {
       render: (_, a) => (
         <Button
           type="link"
+          className="history__view"
           onClick={(e) => {
             e.stopPropagation();
             openDetail(a);
@@ -124,13 +133,14 @@ export default function AppointmentHistoryPage() {
 
   let body;
   if (query.isPending) {
-    body = <Skeleton active paragraph={{ rows: 6 }} />;
+    body = <Skeleton active title={false} paragraph={{ rows: 5 }} style={{ marginTop: 12 }} />;
   } else if (query.isError) {
     body = <ErrorState error={query.error} title={t('patient.history.loadError')} onRetry={() => query.refetch()} />;
   } else if (isDesktop) {
     body = (
       <Table
-        className="clickable-rows"
+        className="history__table clickable-rows"
+        size="small"
         rowKey="id"
         columns={columns}
         dataSource={filtered}
@@ -144,6 +154,7 @@ export default function AppointmentHistoryPage() {
           onChange: setPage,
           showSizeChanger: false,
           hideOnSinglePage: true,
+          size: 'small',
         }}
       />
     );
@@ -151,7 +162,7 @@ export default function AppointmentHistoryPage() {
     body = emptyState;
   } else {
     body = (
-      <Flex vertical gap={16}>
+      <Flex vertical gap={12}>
         <div className="history-cards">
           {pageItems.map((a) => (
             <button
@@ -161,23 +172,22 @@ export default function AppointmentHistoryPage() {
               onClick={() => openDetail(a)}
             >
               <DateTile date={a.date} tone="muted" />
-              <Flex vertical gap={2} style={{ minWidth: 0, flex: 1 }}>
-                <Typography.Text strong className="truncate">{a.doctorName}</Typography.Text>
-                <Typography.Text type="secondary" className="truncate" style={{ fontSize: 12 }}>{a.specialisation}</Typography.Text>
-                <Flex gap="2px 10px" wrap align="center" style={{ fontSize: 12 }}>
+              <span className="history-item__main">
+                <span className="history__name truncate">{a.doctorName}</span>
+                <span className="history__sub truncate">{a.specialisation}</span>
+                <span className="history-item__meta">
                   <span className="icon-text"><ClockCircleOutlined /><span dir="ltr">{formatTime(a.time)}</span></span>
                   <AppointmentStatusTag appointment={a} />
-                </Flex>
-                {isNoShow(a) && (
-                  <Typography.Text type="danger" style={{ fontSize: 12 }}>{t('patient.noShow.explanation')}</Typography.Text>
-                )}
-              </Flex>
+                </span>
+                {isNoShow(a) && <span className="history-item__note">{t('patient.noShow.explanation')}</span>}
+              </span>
+              <RightOutlined className="history-item__chevron" aria-hidden="true" />
             </button>
           ))}
         </div>
         {filtered.length > PAGE_SIZE && (
           <Flex justify="center">
-            <Pagination simple current={currentPage} pageSize={PAGE_SIZE} total={filtered.length} onChange={setPage} />
+            <Pagination simple size="small" current={currentPage} pageSize={PAGE_SIZE} total={filtered.length} onChange={setPage} />
           </Flex>
         )}
       </Flex>
@@ -188,23 +198,24 @@ export default function AppointmentHistoryPage() {
     <>
       <PageHeader icon={<HistoryOutlined />} title={t('patient.history.title')} subtitle={t('patient.history.subtitle')} />
 
-      {noShowCount > 0 && (
-        <Alert
-          type="error"
-          showIcon
-          icon={<WarningFilled />}
-          style={{ marginBottom: 16 }}
-          data-testid="no-show-summary"
-          title={t('patient.noShow.summary', { count: noShowCount })}
-          description={t('patient.noShow.summaryHint')}
-        />
-      )}
+      <ConfigProvider theme={COMPACT_THEME}>
+        {noShowCount > 0 && (
+          <Alert
+            type="error"
+            showIcon
+            icon={<WarningFilled />}
+            className="history__alert"
+            data-testid="no-show-summary"
+            title={t('patient.noShow.summary', { count: noShowCount })}
+            description={t('patient.noShow.summaryHint')}
+          />
+        )}
 
-      <Card className="surface-card">
-        <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
-          <Col xs={24} md={12} xl={7}>
+        <Card className="surface-card history__card">
+          <div className={`history__toolbar${isDesktop ? '' : ' is-compact'}`}>
             <Input
               allowClear
+              className="history__search"
               prefix={<SearchOutlined />}
               placeholder={t('patient.history.searchPlaceholder')}
               aria-label={t('patient.history.searchPlaceholder')}
@@ -214,10 +225,7 @@ export default function AppointmentHistoryPage() {
                 setPage(1);
               }}
             />
-          </Col>
-          <Col xs={12} md={6} xl={4}>
             <DatePicker
-              style={{ width: '100%' }}
               placeholder={t('patient.history.from')}
               aria-label={t('patient.history.from')}
               value={from}
@@ -227,10 +235,7 @@ export default function AppointmentHistoryPage() {
                 setPage(1);
               }}
             />
-          </Col>
-          <Col xs={12} md={6} xl={4}>
             <DatePicker
-              style={{ width: '100%' }}
               placeholder={t('patient.history.to')}
               aria-label={t('patient.history.to')}
               value={to}
@@ -240,10 +245,8 @@ export default function AppointmentHistoryPage() {
                 setPage(1);
               }}
             />
-          </Col>
-          <Col xs={16} md={12} xl={5}>
             <Select
-              style={{ width: '100%' }}
+              className="history__status"
               aria-label={t('patient.common.status')}
               value={status}
               options={statusOptions}
@@ -252,29 +255,27 @@ export default function AppointmentHistoryPage() {
                 setPage(1);
               }}
             />
-          </Col>
-          <Col xs={8} md={12} xl={4}>
-            <Button block onClick={resetFilters}>{t('common.actions.reset')}</Button>
-          </Col>
-        </Row>
+            <Button onClick={resetFilters}>{t('common.actions.reset')}</Button>
+          </div>
 
-        {query.isSuccess && (
-          <Flex wrap gap="2px 10px" style={{ marginBottom: 12, fontSize: 13 }}>
-            <Typography.Text type="secondary">
-              <CalendarOutlined /> {t('patient.history.showing', { count: filtered.length })}
-            </Typography.Text>
-            {filtered.length > 0 && <Typography.Text type="secondary">{t('patient.history.rowHint')}</Typography.Text>}
-          </Flex>
-        )}
+          {query.isSuccess && (
+            <div className="history__meta">
+              <span className="history__count">
+                <CalendarOutlined /> {t('patient.history.showing', { count: filtered.length })}
+              </span>
+              {filtered.length > 0 && <span>{t('patient.history.rowHint')}</span>}
+            </div>
+          )}
 
-        {body}
-      </Card>
+          {body}
+        </Card>
 
-      <AppointmentDetailsModal
-        open={detail.open}
-        appointment={detail.appointment}
-        onClose={() => setDetail((s) => ({ ...s, open: false }))}
-      />
+        <AppointmentDetailsModal
+          open={detail.open}
+          appointment={detail.appointment}
+          onClose={() => setDetail((s) => ({ ...s, open: false }))}
+        />
+      </ConfigProvider>
     </>
   );
 }

@@ -1,44 +1,56 @@
-import { Button, Card, Flex, Tag, Typography, theme } from 'antd';
-import { CalendarOutlined, EditOutlined, EnvironmentOutlined, MailOutlined } from '@ant-design/icons';
+import { Button, Typography } from 'antd';
+import { UserOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import DoctorAvatar from '../common/DoctorAvatar';
 import { formatDate, fullName } from '../../utils/format';
+import { ageFrom } from './profileUtils';
 
-// Avatar, name and contact summary of the patient profile (the "My Profile" card of the old page).
+// Header card of the patient profile, styled like the doctor profile's: avatar, name, contact
+// line, the "Patient account" badge and the Edit link, with age and member-since figures.
 export default function ProfileSummaryCard({ patient, onEdit, editing }) {
   const { t } = useTranslation();
-  const { token } = theme.useToken();
+  const age = ageFrom(patient.dateOfBirth);
 
-  const lines = [
-    { key: 'email', icon: <MailOutlined />, text: <span className="text-ltr">{patient.email}</span> },
-    patient.address && { key: 'address', icon: <EnvironmentOutlined />, text: patient.address },
-    patient.createdAt && {
+  const stats = [
+    { key: 'age', value: age != null ? String(age) : '—', label: t('account.profile.age') },
+    {
       key: 'since',
-      icon: <CalendarOutlined />,
-      text: t('account.profile.memberSince', { date: formatDate(patient.createdAt, 'MMMM YYYY') }),
+      value: patient.createdAt ? formatDate(patient.createdAt, 'MMM YYYY') : '—',
+      label: t('account.profile.memberSinceLabel'),
     },
-  ].filter(Boolean);
+  ];
 
   return (
-    <Card className="surface-card" style={{ height: '100%' }}>
-      <Flex vertical align="center" gap={6} style={{ textAlign: 'center' }}>
-        <DoctorAvatar person={patient} size={96} style={{ fontSize: 34, marginBottom: 8 }} />
-        <Typography.Title level={4} style={{ margin: 0 }}>{fullName(patient)}</Typography.Title>
-        <Tag color="processing" variant="filled" style={{ marginInlineEnd: 0 }}>{t('account.profile.patientBadge')}</Tag>
-      </Flex>
-      <Flex vertical gap={12} style={{ marginTop: 20, paddingTop: 18, borderTop: `1px solid ${token.colorBorderSecondary}` }}>
-        {lines.map((line) => (
-          <Flex key={line.key} gap={10} align="start" style={{ minWidth: 0 }}>
-            <span style={{ color: token.colorPrimary, marginTop: 3 }}>{line.icon}</span>
-            <Typography.Text type="secondary" style={{ wordBreak: 'break-word', minWidth: 0 }}>{line.text}</Typography.Text>
-          </Flex>
+    <div className="gradient-banner patient-profile__hero" data-testid="profile-summary">
+      <div className="patient-profile__photo">
+        <DoctorAvatar person={patient} size={68} />
+      </div>
+      <div className="patient-profile__identity">
+        <Typography.Title level={4} className="patient-profile__name">{fullName(patient)}</Typography.Title>
+        <Typography.Text type="secondary" className="patient-profile__meta">
+          <span className="text-ltr">{patient.email}</span>
+          {patient.address && <> · {patient.address}</>}
+        </Typography.Text>
+        <div className="patient-profile__badges">
+          <span className="patient-profile__chip">
+            <UserOutlined aria-hidden="true" />
+            {t('account.profile.patientBadge')}
+          </span>
+          {!editing && (
+            <Button type="link" onClick={onEdit} className="patient-profile__edit-link">
+              {t('account.profile.edit')}
+            </Button>
+          )}
+        </div>
+      </div>
+      <div className="patient-profile__stats">
+        {stats.map((stat) => (
+          <div key={stat.key} className="patient-profile__stat">
+            <div className="patient-profile__stat-value">{stat.value}</div>
+            <div className="patient-profile__stat-label">{stat.label}</div>
+          </div>
         ))}
-      </Flex>
-      {!editing && (
-        <Button block icon={<EditOutlined />} onClick={onEdit} style={{ marginTop: 20 }}>
-          {t('account.profile.edit')}
-        </Button>
-      )}
-    </Card>
+      </div>
+    </div>
   );
 }

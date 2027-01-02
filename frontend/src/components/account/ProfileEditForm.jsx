@@ -1,13 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Alert, App, Button, Card, Col, DatePicker, Flex, Form, Input, Row, Typography } from 'antd';
+import { Alert, App, Button, Card, Col, DatePicker, Divider, Flex, Form, Input, Row, Typography } from 'antd';
 import { LockOutlined, PhoneOutlined, UserOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
-import DoctorAvatar from '../common/DoctorAvatar';
 import { useAuth } from '../../contexts/authContext';
 import { accountApi, accountKeys } from '../../services/account';
 import { getErrorMessage } from '../../services/api';
-import { fullName } from '../../utils/format';
 import { applyServerFieldErrors } from '../auth/authUtils';
 import { PHONE_PATTERN, dobToDay, toProfilePayload } from './profileUtils';
 
@@ -48,18 +46,12 @@ export default function ProfileEditForm({ patient, onDone }) {
   };
 
   return (
-    <Card className="surface-card" title={t('account.profile.editTitle')} style={{ height: '100%' }}>
-      <Flex align="center" gap={14} style={{ marginBottom: 20 }}>
-        <DoctorAvatar person={patient} size={56} />
-        <div style={{ minWidth: 0 }}>
-          <Typography.Text strong style={{ display: 'block' }}>{fullName(patient)}</Typography.Text>
-          <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-            <LockOutlined style={{ marginInlineEnd: 6 }} />
-            <span className="text-ltr">{patient.email}</span>
-          </Typography.Text>
-        </div>
-      </Flex>
-      <Typography.Paragraph type="secondary">{t('account.profile.editSubtitle')}</Typography.Paragraph>
+    <Card className="surface-card patient-profile__main-card">
+      {/* The header card above already shows the patient's photo, name and email. */}
+      <div className="patient-profile__section-head">
+        <Typography.Title level={5}>{t('account.profile.editTitle')}</Typography.Title>
+        <Typography.Text type="secondary">{t('account.profile.editSubtitle')}</Typography.Text>
+      </div>
 
       <Form
         form={form}
@@ -143,12 +135,15 @@ export default function ProfileEditForm({ patient, onDone }) {
           <Alert type="error" showIcon title={getErrorMessage(save.error, t('account.profile.saveFailed'))} style={{ marginBottom: 16 }} />
         )}
 
-        <Flex justify="end" gap={10} wrap>
-          <Button onClick={onDone}>{t('common.actions.cancel')}</Button>
-          <Button type="primary" htmlType="submit" loading={save.isPending}>
-            {t('common.actions.saveChanges')}
-          </Button>
-        </Flex>
+        <div className="patient-profile__footer">
+          <Divider />
+          <Flex justify="end" gap={10} wrap>
+            <Button onClick={onDone}>{t('common.actions.cancel')}</Button>
+            <Button type="primary" htmlType="submit" loading={save.isPending}>
+              {t('common.actions.saveChanges')}
+            </Button>
+          </Flex>
+        </div>
       </Form>
     </Card>
   );

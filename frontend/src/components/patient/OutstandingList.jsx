@@ -28,13 +28,14 @@ export default function OutstandingList({ items }) {
       {items.map((appt) => (
         <div key={appt.id} className="due-item" data-testid={`due-item-${appt.id}`}>
           <div className="due-item__main">
-            <Typography.Text strong className="truncate">{appt.doctorName}</Typography.Text>
+            <Typography.Text strong className="truncate"><bdi>{appt.doctorName}</bdi></Typography.Text>
             <Flex gap="2px 12px" wrap style={{ fontSize: 12 }}>
               <span className="icon-text"><CalendarOutlined />{f.day(appt.date)}</span>
               <span className="icon-text"><ClockCircleOutlined /><span dir="ltr">{formatTime(appt.time)}</span></span>
             </Flex>
             <Flex gap={6} wrap align="center">
-              <Typography.Text strong className="text-ltr">{formatCurrency(appt.totalAmount ?? appt.consultationFee)}</Typography.Text>
+              {/* No LTR here: in Arabic the amount reads "روبية 40.00" and must keep its own order. */}
+              <Typography.Text strong>{formatCurrency(appt.totalAmount ?? appt.consultationFee)}</Typography.Text>
               <VisitIn days={appt.daysUntilVisit} />
               <PayAtClinicTag />
             </Flex>

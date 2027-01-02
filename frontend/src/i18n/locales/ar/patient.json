@@ -31,18 +31,26 @@
       "dueVisits_two": "زيارتان تُدفعان في العيادة",
       "dueVisits_few": "{{count}} زيارات تُدفع في العيادة",
       "dueVisits_many": "{{count}} زيارة تُدفع في العيادة",
-      "dueVisits_other": "{{count}} زيارة تُدفع في العيادة"
+      "dueVisits_other": "{{count}} زيارة تُدفع في العيادة",
+      "nextOn": "التالي: {{date}}",
+      "nothingBooked": "لا مواعيد محجوزة",
+      "lastVisit": "آخر زيارة: {{date}}",
+      "noVisitsYet": "لا زيارات بعد",
+      "cancelledHint": "ملغاة أو مرفوضة"
     },
     "next": {
       "title": "الموعد القادم",
       "empty": "لا توجد مواعيد قادمة",
       "bookNow": "احجز الآن",
       "manage": "إدارة الموعد",
-      "payAtClinic": "الدفع في العيادة (نقدًا أو بالبطاقة)"
+      "payAtClinic": "الدفع في العيادة (نقدًا أو بالبطاقة)",
+      "comingUp": "المواعيد التالية"
     },
     "recent": {
-      "title": "أحدث المواعيد",
-      "empty": "لا توجد مواعيد بعد"
+      "title": "آخر النشاطات",
+      "empty": "لا توجد مواعيد بعد",
+      "subtitle": "أحدث زياراتك والمواعيد الفائتة والملغاة",
+      "paid": "مدفوع {{amount}}"
     },
     "quick": {
       "title": "إجراءات سريعة",
@@ -51,6 +59,41 @@
       "history": "سجل المواعيد",
       "billing": "الفواتير",
       "profile": "ملفي الشخصي"
+    },
+    "insightsError": "تعذّر تحميل تفاصيل زياراتك.",
+    "series": {
+      "completed": "مكتملة",
+      "booked": "محجوزة",
+      "noShow": "لم تحضر",
+      "cancelled": "ملغاة"
+    },
+    "trend": {
+      "title": "زياراتك",
+      "subtitle": "آخر 6 أشهر، حسب تاريخ الموعد",
+      "empty": "لا زيارات في آخر 6 أشهر",
+      "month": "الشهر",
+      "total": "المجموع",
+      "cancelledCount": "الملغاة: {{count}}"
+    },
+    "summary": {
+      "title": "ملخص الرعاية",
+      "subtitle": "جميع مواعيدك حتى الآن",
+      "attendance": "نسبة الحضور",
+      "attendanceHint": "الزيارات التي حضرتها من بين الزيارات التي حان موعدها.",
+      "empty": "سيظهر ملخص مواعيدك هنا."
+    },
+    "team": {
+      "title": "أطباؤك",
+      "subtitle": "من زياراتك المكتملة",
+      "empty": "سيظهر هنا الأطباء الذين تزورهم.",
+      "visits_zero": "لا زيارات",
+      "visits_one": "زيارة واحدة",
+      "visits_two": "زيارتان",
+      "visits_few": "{{count}} زيارات",
+      "visits_many": "{{count}} زيارة",
+      "visits_other": "{{count}} زيارة",
+      "last": "آخر زيارة {{date}}",
+      "open": "فتح ملف {{name}}"
     }
   },
   "outstanding": {

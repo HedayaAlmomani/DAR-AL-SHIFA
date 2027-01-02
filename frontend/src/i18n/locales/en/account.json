@@ -5,6 +5,8 @@
     "loadError": "Failed to load profile.",
     "edit": "Edit",
     "memberSince": "Member since {{date}}",
+    "memberSinceLabel": "Member since",
+    "account": "Account",
     "patientBadge": "Patient account",
     "personalInfo": "Personal Information",
     "personalInfoHint": "The details your doctors and the clinic use to reach you.",

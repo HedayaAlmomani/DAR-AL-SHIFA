@@ -9,6 +9,7 @@ import { formatAppointmentDate, formatTime } from '../../utils/format';
 import { Amount, DetailRow } from './FeeBreakdown';
 import { feeBreakdown, invoiceNumber } from './billingUtils';
 import { useInvalidateBilling } from './usePayments';
+import './billingPage.css';
 
 const AUTO_CLOSE_MS = 2000;
 
@@ -43,10 +44,10 @@ export default function RefundModal({ open, payment, onClose }) {
     <Button type="primary" block onClick={onClose}>{t('billing.refund.done')}</Button>
   ) : (
     <Flex vertical gap={8}>
-      <Button danger type="primary" block size="large" loading={isPending} onClick={() => refund.mutate(payment.id)}>
+      <Button danger type="primary" block loading={isPending} onClick={() => refund.mutate(payment.id)}>
         {isPending ? t('billing.refund.processing') : t('billing.refund.confirm')}
       </Button>
-      <Button block size="large" disabled={isPending} onClick={onClose}>
+      <Button block disabled={isPending} onClick={onClose}>
         {t('billing.refund.keep')}
       </Button>
     </Flex>
@@ -60,37 +61,38 @@ export default function RefundModal({ open, payment, onClose }) {
       mask={{ closable: !isPending }}
       keyboard={!isPending}
       footer={footer}
-      width={460}
+      width={420}
       centered
       destroyOnHidden
       afterClose={reset}
       title={null}
+      className="billing-page-refund"
     >
       {payment && (
-        <Flex vertical align="stretch" gap={16} style={{ paddingTop: 8 }}>
+        <Flex vertical align="stretch" gap={12} style={{ paddingTop: 4 }}>
           {isSuccess ? (
-            <Flex vertical align="center" gap={8} style={{ textAlign: 'center', padding: '8px 0' }}>
+            <Flex vertical align="center" gap={6} style={{ textAlign: 'center', padding: '6px 0' }}>
               <span className="billing-icon-badge" style={{ color: token.colorSuccess, background: `color-mix(in srgb, ${token.colorSuccess} 14%, transparent)` }}>
                 <CheckOutlined />
               </span>
-              <Typography.Title level={4} style={{ margin: 0 }}>{t('billing.refund.successTitle')}</Typography.Title>
-              <Typography.Text type="secondary">{t('billing.refund.successBody')}</Typography.Text>
+              <Typography.Title level={5} className="billing-page-refund__title">{t('billing.refund.successTitle')}</Typography.Title>
+              <Typography.Text type="secondary" className="billing-page-refund__body">{t('billing.refund.successBody')}</Typography.Text>
             </Flex>
           ) : (
             <>
-              <Flex vertical align="center" gap={8} style={{ textAlign: 'center' }}>
+              <Flex vertical align="center" gap={6} style={{ textAlign: 'center' }}>
                 <span className="billing-icon-badge" style={{ color: token.colorError, background: `color-mix(in srgb, ${token.colorError} 12%, transparent)` }}>
                   <RollbackOutlined />
                 </span>
-                <Typography.Title level={4} style={{ margin: 0 }}>{t('billing.refund.title')}</Typography.Title>
-                <Typography.Text type="secondary">{t('billing.refund.body')}</Typography.Text>
+                <Typography.Title level={5} className="billing-page-refund__title">{t('billing.refund.title')}</Typography.Title>
+                <Typography.Text type="secondary" className="billing-page-refund__body">{t('billing.refund.body')}</Typography.Text>
               </Flex>
 
               <div className="billing-detail-panel">
                 <DetailRow label={t('billing.refund.invoice')}>
                   <span className="billing-invoice-no text-ltr" style={{ color: 'var(--app-primary)' }}>{invoiceNumber(payment.id)}</span>
                 </DetailRow>
-                <DetailRow label={t('billing.shared.doctor')}>{payment.doctorName}</DetailRow>
+                <DetailRow label={t('billing.shared.doctor')}><bdi>{payment.doctorName}</bdi></DetailRow>
                 <DetailRow label={t('billing.shared.appointment')}>
                   {formatAppointmentDate(payment.date, 'DD MMM YYYY')}, <span className="text-ltr">{formatTime(payment.time)}</span>
                 </DetailRow>

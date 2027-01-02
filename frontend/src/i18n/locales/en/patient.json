@@ -27,18 +27,26 @@
       "dueAtClinic": "Due at the clinic",
       "nothingDue": "Nothing due",
       "dueVisits_one": "{{count}} visit to pay at the clinic",
-      "dueVisits_other": "{{count}} visits to pay at the clinic"
+      "dueVisits_other": "{{count}} visits to pay at the clinic",
+      "nextOn": "Next: {{date}}",
+      "nothingBooked": "Nothing booked",
+      "lastVisit": "Last visit: {{date}}",
+      "noVisitsYet": "No visits yet",
+      "cancelledHint": "Cancelled or declined"
     },
     "next": {
       "title": "Next appointment",
       "empty": "No upcoming appointments",
       "bookNow": "Book now",
       "manage": "Manage appointment",
-      "payAtClinic": "Pay at the clinic (cash or card)"
+      "payAtClinic": "Pay at the clinic (cash or card)",
+      "comingUp": "Coming up"
     },
     "recent": {
-      "title": "Recent appointments",
-      "empty": "No appointments yet"
+      "title": "Recent activity",
+      "empty": "No appointments yet",
+      "subtitle": "Your latest visits, no-shows and cancellations",
+      "paid": "Paid {{amount}}"
     },
     "quick": {
       "title": "Quick actions",
@@ -47,6 +55,37 @@
       "history": "Appointment history",
       "billing": "Billing",
       "profile": "My profile"
+    },
+    "insightsError": "Couldn't load your visit details.",
+    "series": {
+      "completed": "Completed",
+      "booked": "Booked",
+      "noShow": "No-show",
+      "cancelled": "Cancelled"
+    },
+    "trend": {
+      "title": "Your visits",
+      "subtitle": "Last 6 months, by appointment date",
+      "empty": "No visits in the last 6 months",
+      "month": "Month",
+      "total": "Total",
+      "cancelledCount": "Cancelled: {{count}}"
+    },
+    "summary": {
+      "title": "Care summary",
+      "subtitle": "All your appointments so far",
+      "attendance": "Attendance rate",
+      "attendanceHint": "Visits you attended, out of those that took place.",
+      "empty": "Your appointment summary will appear here."
+    },
+    "team": {
+      "title": "Your doctors",
+      "subtitle": "From your completed visits",
+      "empty": "Doctors you visit will appear here.",
+      "visits_one": "{{count}} visit",
+      "visits_other": "{{count}} visits",
+      "last": "Last visit {{date}}",
+      "open": "Open the profile of {{name}}"
     }
   },
   "outstanding": {

@@ -77,8 +77,14 @@ describe('PatientProfilePage', () => {
     expect(screen.getAllByText('123 Main St, Colombo').length).toBeGreaterThan(0);
     expect(screen.getByText('15 January 2000')).toBeInTheDocument();
     expect(screen.getByText(/\d+ years/)).toBeInTheDocument();
-    expect(screen.getByText('Member since March 2025')).toBeInTheDocument();
+    // Member since: the Account card shows the month in full, the header card a short figure.
+    expect(screen.getAllByText('Member since')).toHaveLength(2);
+    expect(screen.getByText('March 2025')).toBeInTheDocument();
+    expect(within(screen.getByTestId('profile-summary')).getByText('Mar 2025')).toBeInTheDocument();
+    expect(screen.getByText('Patient account')).toBeInTheDocument();
     expect(screen.getByText('Danger Zone')).toBeInTheDocument();
+    // The page title is kept for screen readers only, as on the doctor profile.
+    expect(screen.getByRole('heading', { level: 1, name: 'My Profile' })).toHaveClass('patient-profile__sr-only');
   });
 
   it('shows no No-Show warning when every visit was attended', async () => {

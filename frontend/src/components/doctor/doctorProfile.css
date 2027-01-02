@@ -14,17 +14,21 @@
 .doctor-profile .ant-form-vertical .ant-form-item-label { padding-bottom: 4px; }
 .doctor-profile .ant-form-item-label > label { font-weight: 600; font-size: 13px; }
 .doctor-profile .ant-form-item-extra { font-size: 12px; }
+.doctor-profile__card-title { display: inline-flex; align-items: center; gap: 8px; }
 
 /* ---------- Columns: same height, bottoms aligned ----------
-   The row stretches both columns to the taller one; the form card (left) and the
-   password card (right) take up the spare height so both columns end together. */
+   The row stretches both columns to the taller one; the profile card (left) and the
+   password card (right) take up the spare height, and their buttons sit at the bottom. */
 .doctor-profile__col { display: flex; flex-direction: column; gap: 16px; }
 .doctor-profile__form-card,
-.doctor-profile__col:last-child > .ant-card:last-child { flex: 1 1 auto; }
-.doctor-profile__form-card { display: flex; flex-direction: column; }
-.doctor-profile__form-card > .ant-card-body { flex: 1 1 auto; display: flex; flex-direction: column; }
+.doctor-profile__col:last-child > .ant-card:last-child { flex: 1 1 auto; display: flex; flex-direction: column; }
+.doctor-profile__form-card > .ant-card-body,
+.doctor-profile__col:last-child > .ant-card:last-child > .ant-card-body { flex: 1 1 auto; display: flex; flex-direction: column; }
 .doctor-profile__form-card form { flex: 1 1 auto; display: flex; flex-direction: column; }
-.doctor-profile__form-footer { margin-top: auto; }
+.doctor-profile__form-footer,
+.doctor-profile__card-action { margin-top: auto; }
+.doctor-profile__form-footer { padding-top: 4px; }
+.doctor-profile__form-footer .ant-divider { margin: 14px 0 16px; }
 
 /* ---------- Header card ---------- */
 .doctor-profile__hero {
@@ -47,8 +51,8 @@
   background: var(--app-primary-bg); color: var(--app-primary); font-size: 12px; font-weight: 700; line-height: 20px;
 }
 .doctor-profile__live-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
-.doctor-profile__change-photo.ant-btn,
-.doctor-profile__change-photo.ant-btn:not(:disabled):hover {
+.doctor-profile__hero-link.ant-btn,
+.doctor-profile__hero-link.ant-btn:not(:disabled):hover {
   height: auto; padding: 0; color: #fff; font-size: 13px; font-weight: 600;
   text-decoration: underline; text-underline-offset: 3px;
 }
@@ -60,13 +64,27 @@
 .doctor-profile__stat-value { font-size: 19px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .doctor-profile__stat-label { font-size: 11.5px; opacity: 0.85; }
 
-/* ---------- Public information form ---------- */
+/* ---------- Public information (read-only view and form) ---------- */
 .doctor-profile__section-head { margin-bottom: 12px; }
 .doctor-profile__section-head .ant-typography { margin: 0; }
 .doctor-profile__section-head h5.ant-typography { font-size: 15px; }
 .doctor-profile__section-head .ant-typography-secondary { font-size: 13px; }
 .doctor-profile__footer-hint { flex: 1 1 220px; font-size: 12px; }
 .doctor-profile__actions { margin-inline-start: auto; }
+.doctor-profile__info {
+  display: flex; align-items: center; gap: 12px; height: 100%;
+  padding: 10px 12px; border: 1px solid var(--app-border); border-radius: 10px;
+}
+.doctor-profile__info-icon {
+  width: 32px; height: 32px; flex-shrink: 0; border-radius: 9px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 15px; color: var(--app-primary); background: var(--app-primary-bg);
+}
+.doctor-profile__info-body { min-width: 0; }
+.doctor-profile__info-label { display: block; font-size: 12px; color: var(--app-text-secondary); }
+.doctor-profile__info-value { display: block; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.doctor-profile__info-value.is-multiline { font-weight: 400; line-height: 1.6; white-space: pre-line; }
+.doctor-profile__info-value.is-empty { font-weight: 400; color: var(--app-text-secondary); }
 
 /* ---------- Account card: label on one side, value on the other ---------- */
 .doctor-profile__details .ant-descriptions-item { padding-block: 6px !important; }
@@ -79,6 +97,9 @@
   flex: 0 1 auto !important; min-width: 0; justify-content: flex-end; text-align: end;
   font-size: 13px; font-weight: 600; overflow-wrap: anywhere;
 }
+
+/* ---------- Password card ---------- */
+.doctor-profile__card-text.ant-typography { margin-top: 0; margin-bottom: 14px; font-size: 13px; }
 
 @media (max-width: 575px) {
   .doctor-profile__hero { padding: 16px; }

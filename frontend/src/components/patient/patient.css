@@ -111,14 +111,17 @@
 .history-item:focus-visible, .booking-link:focus-visible { outline: 2px solid var(--app-primary); outline-offset: 2px; }
 .detail-section + .detail-section { margin-top: 20px; }
 
-/* ---------- No-Show (missed visit) red flag ---------- */
-.history-row--no-show > td { background: color-mix(in srgb, #ff4d4f 7%, transparent) !important; }
-.history-row--no-show > td:first-child { box-shadow: inset 4px 0 0 #ff4d4f; }
-[dir='rtl'] .history-row--no-show > td:first-child { box-shadow: inset -4px 0 0 #ff4d4f; }
+/* ---------- No-Show (missed visit) red flag ----------
+   The theme's error colour (Ant Design's --ant-color-error), with the old red as a fallback. */
+.history-row--no-show > td { background: color-mix(in srgb, var(--ant-color-error, #ff4d4f) 7%, transparent) !important; }
+.history-row--no-show > td:first-child { box-shadow: inset 4px 0 0 var(--ant-color-error, #ff4d4f); }
+[dir='rtl'] .history-row--no-show > td:first-child { box-shadow: inset -4px 0 0 var(--ant-color-error, #ff4d4f); }
 .history-item--no-show {
-  border-color: color-mix(in srgb, #ff4d4f 45%, transparent); border-inline-start: 4px solid #ff4d4f;
-  background: color-mix(in srgb, #ff4d4f 6%, var(--app-bg-container));
+  border-color: color-mix(in srgb, var(--ant-color-error, #ff4d4f) 45%, transparent);
+  border-inline-start: 4px solid var(--ant-color-error, #ff4d4f);
+  background: color-mix(in srgb, var(--ant-color-error, #ff4d4f) 6%, var(--app-bg-container));
 }
+.history-item.history-item--no-show:hover { background: color-mix(in srgb, var(--ant-color-error, #ff4d4f) 9%, var(--app-bg-container)); }
 .no-show-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
 .no-show-list__item {
   display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; padding: 8px 12px; border-radius: 10px;

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
-import { Alert, App, Button, Card, Flex, Form, Input, Modal, Typography, theme } from 'antd';
+import { Alert, App, Button, Card, Flex, Form, Input, Modal, Typography } from 'antd';
 import { KeyOutlined, LockOutlined, SafetyCertificateOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/authContext';
@@ -107,36 +107,17 @@ function ChangePasswordModal({ open, onClose }) {
 
 export default function ChangePasswordCard() {
   const { t } = useTranslation();
-  const { token } = theme.useToken();
   const [open, setOpen] = useState(false);
 
   return (
-    <Card className="surface-card" style={{ height: '100%' }}>
-      <Flex gap={16} align="start" wrap>
-        <span
-          style={{
-            width: 46,
-            height: 46,
-            flexShrink: 0,
-            borderRadius: 12,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 22,
-            color: token.colorPrimary,
-            background: token.colorPrimaryBg,
-          }}
-        >
-          <SafetyCertificateOutlined />
-        </span>
-        <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-          <Typography.Title level={5} style={{ marginTop: 0 }}>{t('account.security.title')}</Typography.Title>
-          <Typography.Paragraph type="secondary">{t('account.security.text')}</Typography.Paragraph>
-          <Button icon={<KeyOutlined />} onClick={() => setOpen(true)}>
-            {t('account.security.button')}
-          </Button>
-        </div>
-      </Flex>
+    <Card
+      className="surface-card"
+      title={<span className="patient-profile__card-title"><SafetyCertificateOutlined /> {t('account.security.title')}</span>}
+    >
+      <Typography.Paragraph type="secondary" className="patient-profile__card-text">{t('account.security.text')}</Typography.Paragraph>
+      <Button color="primary" variant="outlined" block icon={<KeyOutlined />} onClick={() => setOpen(true)} className="patient-profile__card-action">
+        {t('account.security.button')}
+      </Button>
       <ChangePasswordModal open={open} onClose={() => setOpen(false)} />
     </Card>
   );

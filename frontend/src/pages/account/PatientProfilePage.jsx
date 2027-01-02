@@ -1,32 +1,41 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Col, Flex, Row, Skeleton, Typography } from 'antd';
-import { CalendarOutlined, ClockCircleOutlined, HistoryOutlined, UserOutlined, WarningFilled } from '@ant-design/icons';
+import { Alert, Button, Card, Col, ConfigProvider, Flex, Row, Skeleton, Typography } from 'antd';
+import { CalendarOutlined, ClockCircleOutlined, HistoryOutlined, WarningFilled } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
-import PageHeader from '../../components/common/PageHeader';
 import ErrorState from '../../components/common/ErrorState';
 import ProfileSummaryCard from '../../components/account/ProfileSummaryCard';
 import PersonalInfoCard from '../../components/account/PersonalInfoCard';
 import ProfileEditForm from '../../components/account/ProfileEditForm';
+import AccountCard from '../../components/account/AccountCard';
 import ChangePasswordCard from '../../components/account/ChangePasswordCard';
 import DangerZoneCard from '../../components/account/DangerZoneCard';
 import { usePatientFormat } from '../../components/patient/usePatientFormat';
 import { accountApi, accountKeys } from '../../services/account';
 import { formatTime } from '../../utils/format';
+import { COMPACT_THEME } from '../../theme/compactTheme';
 import '../../components/patient/patient.css';
+import '../../components/account/patientProfile.css';
 
+// Same two columns as the loaded page: header card and details on the left, account cards on the right.
 function ProfileSkeleton() {
   return (
-    <Row gutter={[20, 20]} aria-busy="true">
-      <Col xs={24} lg={8}>
+    <Row gutter={[16, 16]} aria-busy="true">
+      <Col xs={24} lg={15} xl={16} className="patient-profile__col">
         <Card className="surface-card">
-          <Skeleton avatar={{ size: 96 }} active paragraph={{ rows: 3 }} />
+          <Skeleton avatar={{ size: 68 }} active paragraph={{ rows: 1 }} />
+        </Card>
+        <Card className="surface-card">
+          <Skeleton active paragraph={{ rows: 5 }} />
         </Card>
       </Col>
-      <Col xs={24} lg={16}>
+      <Col xs={24} lg={9} xl={8} className="patient-profile__col">
         <Card className="surface-card">
-          <Skeleton active paragraph={{ rows: 6 }} />
+          <Skeleton active paragraph={{ rows: 2 }} />
+        </Card>
+        <Card className="surface-card">
+          <Skeleton active paragraph={{ rows: 2 }} />
         </Card>
       </Col>
     </Row>
@@ -48,7 +57,7 @@ function NoShowAlert({ patient }) {
       type="error"
       showIcon
       icon={<WarningFilled />}
-      style={{ marginBottom: 20 }}
+      style={{ marginBottom: 16 }}
       data-testid="profile-no-show-alert"
       title={t('account.noShow.title', { count })}
       description={
@@ -111,21 +120,18 @@ export default function PatientProfilePage() {
     content = (
       <>
         <NoShowAlert patient={patient} />
-        <Row gutter={[20, 20]}>
-          <Col xs={24} lg={8}>
+        <Row gutter={[16, 16]}>
+          <Col xs={24} lg={15} xl={16} className="patient-profile__col">
             <ProfileSummaryCard patient={patient} editing={editing} onEdit={() => setEditing(true)} />
-          </Col>
-          <Col xs={24} lg={16}>
             {editing ? (
               <ProfileEditForm patient={patient} onDone={() => setEditing(false)} />
             ) : (
               <PersonalInfoCard patient={patient} onEdit={() => setEditing(true)} />
             )}
           </Col>
-          <Col xs={24} md={12}>
+          <Col xs={24} lg={9} xl={8} className="patient-profile__col">
+            <AccountCard patient={patient} />
             <ChangePasswordCard />
-          </Col>
-          <Col xs={24} md={12}>
             <DangerZoneCard />
           </Col>
         </Row>
@@ -133,10 +139,12 @@ export default function PatientProfilePage() {
     );
   }
 
+  // No visible page title, as on the doctor profile: the header card already says whose profile
+  // this is. The heading stays for screen readers, so the page still has a name.
   return (
-    <div>
-      <PageHeader icon={<UserOutlined />} title={t('account.profile.title')} subtitle={t('account.profile.subtitle')} />
-      {content}
+    <div className="patient-profile">
+      <h1 className="patient-profile__sr-only">{t('account.profile.title')}</h1>
+      <ConfigProvider theme={COMPACT_THEME}>{content}</ConfigProvider>
     </div>
   );
 }
